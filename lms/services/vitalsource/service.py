@@ -4,7 +4,10 @@ from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 from lms.error_code import ErrorCode
 from lms.models import Assignment, LTIParams, LTIUser
 from lms.services.vitalsource._client import VitalSourceClient
-from lms.services.vitalsource.exceptions import VitalSourceMalformedRegex
+from lms.services.vitalsource.exceptions import (
+    VitalSourceError,
+    VitalSourceMalformedRegex,
+)
 from lms.services.vitalsource.model import VSBookLocation
 
 
@@ -226,9 +229,19 @@ class VitalSourceService:
             # Do the actual license check, only for students
             user_reference = self.get_user_reference(lti_params)
             assert self._sso_client  # noqa: S101
-            for sku in self.H_SKUS:
-                if self._sso_client.get_user_book_license(user_reference, sku):
-                    return None
+            try:
+                for sku in self.H_SKUS:
+                    if self._sso_client.get_user_book_license(user_reference, sku):
+                        return None
+            except VitalSourceError as err:
+                if err.error_code != "vitalsource_user_not_found":
+                    raise
+                # VitalSource has no account for this student, so they can't
+                # have a license either. Report it as a missing license: that
+                # message tells the student to open the Hypothesis tool in
+                # VitalSource. Letting the error through shows the generic
+                # "An error occurred" dialog instead, because the dialog used
+                # for errors at launch doesn't know this error code.
             return ErrorCode.VITALSOURCE_STUDENT_PAY_NO_LICENSE
 
         return None
