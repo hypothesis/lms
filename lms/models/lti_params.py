@@ -1,9 +1,11 @@
 import logging
 from datetime import datetime
+from urllib.parse import parse_qsl, urlparse
 
 from dateutil import parser
 
 CLAIM_PREFIX = "https://purl.imsglobal.org/spec/lti/claim"
+TARGET_LINK_URI_CLAIM = f"{CLAIM_PREFIX}/target_link_uri"
 
 LOG = logging.getLogger(__name__)
 
@@ -45,7 +47,10 @@ class LTIParams(dict):
         elif request.content_type == "application/json":
             v11, v13 = request.json_body, None
         else:
-            v11, v13 = request.params, None
+            # Only the body: that's what the OAuth 1 signature of an LTI 1.1
+            # launch covers (see `LaunchVerifier`). Nothing vouches for the
+            # query string, so it must never be a source of LTI parameters.
+            v11, v13 = request.POST, None
 
         lti_params = cls(v11=v11, v13=v13)
 
@@ -97,9 +102,9 @@ def _apply_canvas_quirks(lti_params, request):
         CanvasMiscPlugin,
     )
 
-    is_speedgrader = CanvasMiscPlugin().is_speed_grader_launch(request)
-
-    if is_speedgrader and (resource_link_id := request.GET.get("resource_link_id")):
+    if resource_link_id := CanvasMiscPlugin().speed_grader_resource_link_id(
+        request, lti_params
+    ):
         lti_params["resource_link_id"] = resource_link_id
 
     for canvas_param_name in ["custom_canvas_course_id", "custom_canvas_user_id"]:
@@ -200,6 +205,43 @@ _V11_TO_V13 = (
     # LMS dependant variables that are not part of the "custom" claim
     ("org_defined_id", ["http://www.brightspace.com", "org_defined_id"]),
 )
+
+
+LTI_V11_NAMES = frozenset(v11_key for v11_key, _ in _V11_TO_V13)
+"""The LTI 1.1 parameter names that we read from an LTI 1.3 ID token."""
+
+
+def launch_url_params(request) -> dict:
+    """
+    Return the query params of the launch URL, as vouched for by the LMS.
+
+    We add query params of our own to some of the launch URLs that we hand to
+    the LMS (in Canvas: the document URL, the group set, the student being
+    graded in SpeedGrader...) and read them back when the LMS launches us.
+
+    The query string of the launch request itself can't be trusted for this:
+    no signature covers it, so whoever is launching us can change it. This
+    returns those params from a place the LMS signed instead:
+
+    * LTI 1.3: the `target_link_uri` claim of the ID token, the URL the LMS is
+      launching.
+
+    * LTI 1.1: the body of the request. Canvas copies the query params of the
+      launch URL into the body before signing it (unless the body already has
+      a param of that name, the body's value stands then).
+    """
+    if lti_jwt := request.lti_jwt:
+        target_link_uri = lti_jwt.get(TARGET_LINK_URI_CLAIM)
+        if not isinstance(target_link_uri, str):
+            return {}
+
+        return dict(parse_qsl(urlparse(target_link_uri).query))
+
+    if request.content_type == "application/json":
+        # Not a launch. API requests don't carry launch URL params.
+        return {}
+
+    return request.POST
 
 
 def _to_lti_v11(v13_params):

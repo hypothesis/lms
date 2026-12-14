@@ -108,6 +108,26 @@ class TestLTI13AuthSchema:
         with pytest.raises(ValidationError):
             schema.lti_user()
 
+    def test_lti_user_only_uses_the_jwt(
+        self, schema, pyramid_request, lti_user_service
+    ):
+        from_jwt = dict(pyramid_request.lti_params)
+        pyramid_request.params.update(
+            {
+                "user_id": "OTHER",
+                "roles": "OTHER",
+                "lis_person_contact_email_primary": "OTHER",
+                "tool_consumer_instance_guid": "OTHER",
+                "context_id": "OTHER",
+                "resource_link_id": "OTHER",
+            }
+        )
+
+        schema.lti_user()
+
+        lti_params = lti_user_service.from_lti_params.call_args[0][1]
+        assert lti_params == from_jwt
+
     def test_it_missing_lti_jwt(self, pyramid_request):
         pyramid_request.lti_jwt = {}
 

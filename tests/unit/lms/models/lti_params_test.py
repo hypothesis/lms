@@ -2,8 +2,16 @@ from unittest.mock import create_autospec
 
 import pytest
 from pyramid.config import Configurator
+from pyramid.request import Request
 
-from lms.models.lti_params import CLAIM_PREFIX, LTIParams, includeme
+from lms.models.lti_params import (
+    CLAIM_PREFIX,
+    TARGET_LINK_URI_CLAIM,
+    LTIParams,
+    includeme,
+    launch_url_params,
+)
+from tests import factories
 
 
 class TestLTIParams:
@@ -47,11 +55,25 @@ class TestLTIParams:
         assert LTIParams.from_request(pyramid_request)["custom_name"] == "value"
 
     def test_from_request_v11(self, pyramid_request):
-        pyramid_request.params = {"test": "key"}
+        pyramid_request.POST = {"test": "key"}
 
         params = LTIParams.from_request(pyramid_request)
 
-        assert params == params.v11 == pyramid_request.params
+        assert params == params.v11 == pyramid_request.POST
+
+    def test_from_request_v11_reads_only_the_body(self, pyramid_request):
+        # A real request rather than Pyramid's dummy one, where GET, POST and
+        # params are all the same dict.
+        request = Request.blank(
+            "/lti_launches?roles=Instructor&user_id=OTHER&not_in_the_body=1",
+            POST={"roles": "Learner", "user_id": "USER_ID"},
+        )
+        request.lti_jwt = {}
+        request.db = pyramid_request.db
+
+        params = LTIParams.from_request(request)
+
+        assert params == {"roles": "Learner", "user_id": "USER_ID"}
 
     def test_from_request_json(self, pyramid_request):
         pyramid_request.json_body = {"test": "key"}
@@ -115,18 +137,67 @@ class TestLTIParams:
 
 class TestCanvasQuirks:
     @pytest.mark.parametrize(
+        "target_link_uri,expected",
+        (
+            (
+                "https://example.com/lti_launches?learner_canvas_user_id=1&resource_link_id=canvas_value",
+                "canvas_value",
+            ),
+            (
+                "https://example.com/lti_launches?resource_link_id=canvas_value",
+                "standard_value",
+            ),
+            ("https://example.com/lti_launches", "standard_value"),
+        ),
+    )
+    def test_from_request_reads_resource_link_id(
+        self, pyramid_request, db_session, target_link_uri, expected
+    ):
+        factories.Assignment(
+            resource_link_id="canvas_value",
+            tool_consumer_instance_guid="GUID",
+            course=factories.Course(lms_id="CONTEXT_ID"),
+        )
+        db_session.flush()
+        pyramid_request.lti_jwt = {
+            f"{CLAIM_PREFIX}/lti1p1": {"resource_link_id": "standard_value"},
+            f"{CLAIM_PREFIX}/tool_platform": {"guid": "GUID"},
+            f"{CLAIM_PREFIX}/context": {"id": "CONTEXT_ID"},
+            TARGET_LINK_URI_CLAIM: target_link_uri,
+        }
+        # Neither is signed in LTI 1.3, they must not be used.
+        pyramid_request.POST = {"resource_link_id": "DECOY"}
+        pyramid_request.GET = {
+            "resource_link_id": "DECOY",
+            "learner_canvas_user_id": "DECOY",
+        }
+
+        lti_params = LTIParams.from_request(pyramid_request)
+
+        assert lti_params["resource_link_id"] == expected
+
+    @pytest.mark.parametrize(
         "speedgrader,expected",
         (("any_value", "canvas_value"), (None, "standard_value")),
     )
-    def test_from_request_reads_resource_link_id(
-        self, pyramid_request, speedgrader, expected
+    def test_from_request_reads_resource_link_id_v11(
+        self, pyramid_request, db_session, speedgrader, expected
     ):
-        pyramid_request.lti_jwt = {
-            f"{CLAIM_PREFIX}/lti1p1": {"resource_link_id": "standard_value"}
+        course = factories.Course(lms_id="CONTEXT_ID")
+        factories.Assignment(
+            resource_link_id="canvas_value",
+            tool_consumer_instance_guid="GUID",
+            course=course,
+        )
+        db_session.flush()
+        pyramid_request.POST = {
+            "resource_link_id": "standard_value",
+            "tool_consumer_instance_guid": "GUID",
+            "context_id": "CONTEXT_ID",
         }
-        pyramid_request.POST["resource_link_id"] = "DECOY"
-        pyramid_request.GET["resource_link_id"] = "canvas_value"
-        pyramid_request.GET["learner_canvas_user_id"] = speedgrader
+        if speedgrader:
+            pyramid_request.POST["learner_canvas_user_id"] = speedgrader
+        pyramid_request.GET = {"resource_link_id": "canvas_value"}
 
         lti_params = LTIParams.from_request(pyramid_request)
 
@@ -148,6 +219,45 @@ class TestCanvasQuirks:
 
         assert isinstance(params[parameter_name], str)
         assert params[parameter_name] == "1"
+
+
+class TestLaunchURLParams:
+    def test_v11(self):
+        request = Request.blank(
+            "/lti_launches?url=FROM_QUERY&group_set=FROM_QUERY",
+            POST={"url": "FROM_BODY"},
+        )
+        request.lti_jwt = {}
+
+        assert launch_url_params(request) == {"url": "FROM_BODY"}
+
+    def test_v13(self, pyramid_request):
+        pyramid_request.lti_jwt = {
+            TARGET_LINK_URI_CLAIM: "https://example.com/lti_launches?url=https%3A%2F%2Fexample.com%2Fdoc&group_set=1"
+        }
+        pyramid_request.GET = {"url": "FROM_QUERY", "focused_user": "FROM_QUERY"}
+        pyramid_request.POST = {"url": "FROM_BODY", "focused_user": "FROM_BODY"}
+
+        assert launch_url_params(pyramid_request) == {
+            "url": "https://example.com/doc",
+            "group_set": "1",
+        }
+
+    @pytest.mark.parametrize("target_link_uri", (None, 1, ""))
+    def test_v13_without_target_link_uri(self, pyramid_request, target_link_uri):
+        pyramid_request.lti_jwt = {
+            "sub": "USER",
+            TARGET_LINK_URI_CLAIM: target_link_uri,
+        }
+        pyramid_request.GET = pyramid_request.POST = {"url": "DECOY"}
+
+        assert not launch_url_params(pyramid_request)
+
+    def test_json_requests(self, pyramid_request):
+        pyramid_request.content_type = "application/json"
+        pyramid_request.GET = pyramid_request.POST = {"url": "DECOY"}
+
+        assert not launch_url_params(pyramid_request)
 
 
 class TestIncludeMe:

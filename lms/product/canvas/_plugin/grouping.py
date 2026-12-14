@@ -1,6 +1,7 @@
 from enum import StrEnum
 
 from lms.models import Course, Grouping
+from lms.models.lti_params import launch_url_params
 from lms.product.plugin.grouping import GroupError, GroupingPlugin
 from lms.services.exceptions import CanvasAPIError
 from lms.services.group_set import GroupSetService
@@ -117,7 +118,7 @@ class CanvasGroupingPlugin(GroupingPlugin):
         return self.get_groups_for_instructor(svc, course, group_set_id)
 
     def sections_enabled(self, request, application_instance, course):
-        params = request.params
+        params = launch_url_params(request)
         if "focused_user" in params and "learner_canvas_user_id" not in params:
             # This is a legacy SpeedGrader URL, submitted to Canvas before our
             # Canvas course sections feature was released.

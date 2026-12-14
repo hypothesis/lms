@@ -6,7 +6,7 @@ import pytest
 from h_matchers import Any
 from pyramid import testing
 
-from lms.models import MAX_AUTO_GRADING_PHASES
+from lms.models import MAX_AUTO_GRADING_PHASES, LTIParams
 from lms.validation import (
     BasicLTILaunchSchema,
     ConfigureAssignmentSchema,
@@ -23,12 +23,35 @@ class TestLTIV11CoreSchema:
             location = "form"
             extra = marshmallow.fields.Str(required=False)
 
-        pyramid_request.lti_params = lti_v11_params
+        pyramid_request.lti_params = LTIParams(v11=lti_v11_params)
 
         parsed_params = ExampleSchema(pyramid_request).parse()
 
         # The resulting value contains both the key from the JWT and the extra one that comes originally from request.params
         assert parsed_params == Any.dict.containing({"extra": Any.string()})
+
+    def test_with_lti_jwt_only_takes_lti_params_from_the_jwt(
+        self, pyramid_request, lti_v11_params
+    ):
+        del lti_v11_params["lis_person_contact_email_primary"]
+        pyramid_request.lti_params = LTIParams(v11=dict(lti_v11_params))
+        pyramid_request.params = {
+            "extra": "value",
+            # In the JWT
+            "user_id": "OTHER",
+            "roles": "OTHER",
+            # Not in the JWT
+            "lis_person_contact_email_primary": "OTHER",
+            "custom_canvas_user_id": "OTHER",
+        }
+
+        parsed_params = LTIV11CoreSchema(pyramid_request).parse(location="form")
+
+        assert parsed_params["user_id"] == lti_v11_params["user_id"]
+        assert parsed_params["roles"] == lti_v11_params["roles"]
+        assert not parsed_params["lis_person_contact_email_primary"]
+        # What the views get to use is left alone
+        assert pyramid_request.lti_params == lti_v11_params
 
     @pytest.fixture
     def pyramid_request(self, pyramid_request):

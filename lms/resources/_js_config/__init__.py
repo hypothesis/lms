@@ -8,6 +8,7 @@ from lms.error_code import ErrorCode
 from lms.events import LTIEvent
 from lms.js_config_types import APIOrganization, DashboardConfig, DashboardRoutes, User
 from lms.models import ApplicationInstance, Assignment, Course, Grouping
+from lms.models.lti_params import launch_url_params
 from lms.product.blackboard import Blackboard
 from lms.product.canvas import Canvas
 from lms.product.d2l import D2L
@@ -613,7 +614,7 @@ class JSConfig:
         self._config["canvas"]["speedGrader"] = {
             "submissionParams": {
                 "h_username": self._h_user.username,
-                "group_set": self._request.params.get("group_set"),
+                "group_set": launch_url_params(self._request).get("group_set"),
                 "document_url": document_url,
                 # Canvas doesn't send the right value for this on speed grader launches
                 # sending instead the same value as for "context_id"
@@ -838,7 +839,9 @@ class JSConfig:
                     # this will be present in the SpeedGrader launch URL and
                     # available at launch time. When using our own grading bar this
                     # will be passed by the frontend
-                    "gradingStudentId": req.params.get("learner_canvas_user_id"),
+                    "gradingStudentId": launch_url_params(req).get(
+                        "learner_canvas_user_id"
+                    ),
                 },
             }
 

@@ -74,7 +74,7 @@ def deep_linking_launch(context, request):
     course = request.find_service(name="course").get_from_launch(
         request.product.family, request.lti_params
     )
-    request.find_service(name="lti_h").sync([course], request.params)
+    request.find_service(name="lti_h").sync([course], request.lti_params)
 
     # A Canvas deep-linking "edit" launch carries no resource_link_id, but Canvas
     # sends an assignment identifier: `custom_assignment_id` on LTI 1.3 and

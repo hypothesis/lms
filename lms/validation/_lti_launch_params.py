@@ -10,7 +10,12 @@ from marshmallow import (
 )
 from marshmallow.validate import OneOf, Range
 
-from lms.models import MAX_AUTO_GRADING_PHASES, auto_grading_requires_activity
+from lms.models import (
+    MAX_AUTO_GRADING_PHASES,
+    LTIParams,
+    auto_grading_requires_activity,
+)
+from lms.models.lti_params import LTI_V11_NAMES
 from lms.validation._base import PyramidRequestSchema
 from lms.validation._exceptions import LTIToolRedirect
 
@@ -40,14 +45,25 @@ class LTIV11CoreSchema(PyramidRequestSchema):
         if not self._request.lti_jwt:
             return data
 
-        params = self._request.lti_params
+        lti_params = self._request.lti_params
+
         # Make the rest of params also accessible to marshmallow in case any are not coming from the JWT
         # eg query parameters
         # This is to make it backwards compatible with schemas that mix LTI
         # parameters with others that belong to the LMS app (eg the `url` parameter).
-        params.update(self._request.params)
+        #
+        # Only the JWT is signed, anything else in the request is whatever the
+        # browser sent. So the rest of the params never stand in for an LTI
+        # parameter, and they go on a copy: `request.lti_params` is what the
+        # views and the user of the launch are built from, it holds what the
+        # LMS vouched for and nothing else.
+        extra_params = {
+            name: value
+            for name, value in self._request.params.items()
+            if name not in LTI_V11_NAMES and not name.startswith("custom_")
+        }
 
-        return params
+        return LTIParams(v11={**extra_params, **lti_params}, v13=lti_params.v13)
 
 
 class _CommonLTILaunchSchema(LTIV11CoreSchema):

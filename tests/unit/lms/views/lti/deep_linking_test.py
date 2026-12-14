@@ -133,7 +133,7 @@ class TestDeepLinkingLaunch:
             pyramid_request.user, pyramid_request.lti_params
         )
         lti_h_service.sync.assert_called_once_with(
-            [course_service.get_from_launch.return_value], pyramid_request.params
+            [course_service.get_from_launch.return_value], pyramid_request.lti_params
         )
         context.js_config.enable_file_picker_mode.assert_called_once_with(
             form_action="TEST_CONTENT_ITEM_RETURN_URL",

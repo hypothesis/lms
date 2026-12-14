@@ -2,6 +2,7 @@ from unittest.mock import create_autospec, patch, sentinel
 
 import pytest
 
+from lms.models.lti_params import TARGET_LINK_URI_CLAIM
 from lms.product.canvas._plugin.misc import CanvasMiscPlugin
 from lms.resources._js_config import JSConfig
 from tests import factories
@@ -219,12 +220,157 @@ class TestCanvasMiscPlugin:
             assert parameter not in result
 
     @pytest.mark.parametrize(
-        "get,expected", [({}, False), ({"learner_canvas_user_id": "ID"}, True)]
+        "parameter",
+        ["group_set", "auto_grading_config", "checkpoint_enabled", "url", "due_date"],
     )
-    def test_is_speed_grader_launch(self, get, expected, plugin, pyramid_request):
-        pyramid_request.GET = get
+    def test_get_deep_linked_assignment_configuration_ignores_the_query_string(
+        self, plugin, pyramid_request, parameter
+    ):
+        pyramid_request.GET = {parameter: "FROM_QUERY"}
+        pyramid_request.POST = {}
+
+        assert not plugin.get_deep_linked_assignment_configuration(pyramid_request)
+
+    def test_get_deep_linked_assignment_configuration_v13(
+        self, plugin, pyramid_request
+    ):
+        pyramid_request.lti_jwt = {
+            TARGET_LINK_URI_CLAIM: "https://example.com/lti_launches?url=FROM_JWT"
+        }
+        pyramid_request.GET = {"url": "FROM_QUERY", "group_set": "FROM_QUERY"}
+        pyramid_request.POST = {"url": "FROM_BODY", "group_set": "FROM_BODY"}
+
+        assert plugin.get_deep_linked_assignment_configuration(pyramid_request) == {
+            "url": "FROM_JWT"
+        }
+
+    @pytest.mark.parametrize(
+        "post,expected", [({}, False), ({"learner_canvas_user_id": "ID"}, True)]
+    )
+    def test_is_speed_grader_launch(self, post, expected, plugin, pyramid_request):
+        pyramid_request.POST = post
+        pyramid_request.GET = {"learner_canvas_user_id": "ID"}
 
         assert plugin.is_speed_grader_launch(pyramid_request) == expected
+
+    def test_speed_grader_resource_link_id_when_not_speed_grader(
+        self, plugin, pyramid_request
+    ):
+        pyramid_request.POST = {}
+        pyramid_request.GET = {"resource_link_id": "ID", "learner_canvas_user_id": "1"}
+
+        assert not plugin.speed_grader_resource_link_id(pyramid_request, {})
+
+    @pytest.mark.parametrize(
+        "resource_link_id,expected",
+        [
+            ("RIGHT_RESOURCE_LINK_ID", "RIGHT_RESOURCE_LINK_ID"),
+            # Not an assignment of the course
+            ("OTHER", None),
+        ],
+    )
+    def test_speed_grader_resource_link_id_v13(
+        self,
+        plugin,
+        pyramid_request,
+        speed_grader_lti_params,
+        assignment,
+        resource_link_id,
+        expected,
+    ):
+        pyramid_request.lti_jwt = {
+            TARGET_LINK_URI_CLAIM: f"https://example.com/lti_launches?learner_canvas_user_id=1&resource_link_id={resource_link_id}"
+        }
+        # Never from the query string in LTI 1.3
+        pyramid_request.GET = {"resource_link_id": assignment.resource_link_id}
+
+        assert (
+            plugin.speed_grader_resource_link_id(
+                pyramid_request, speed_grader_lti_params
+            )
+            == expected
+        )
+
+    def test_speed_grader_resource_link_id_v11(
+        self, plugin, speed_grader_request, speed_grader_lti_params, assignment
+    ):
+        assert (
+            plugin.speed_grader_resource_link_id(
+                speed_grader_request, speed_grader_lti_params
+            )
+            == assignment.resource_link_id
+        )
+
+    def test_speed_grader_resource_link_id_v11_without_resource_link_id(
+        self, plugin, speed_grader_request, speed_grader_lti_params
+    ):
+        del speed_grader_request.GET["resource_link_id"]
+
+        assert not plugin.speed_grader_resource_link_id(
+            speed_grader_request, speed_grader_lti_params
+        )
+
+    @pytest.mark.parametrize(
+        "lti_param,resource_link_id",
+        [
+            # An assignment of another course
+            ("context_id", None),
+            # An assignment of another LMS
+            ("tool_consumer_instance_guid", None),
+            # Not an assignment
+            (None, "UNKNOWN"),
+        ],
+    )
+    def test_speed_grader_resource_link_id_v11_from_another_course(
+        self,
+        plugin,
+        speed_grader_request,
+        speed_grader_lti_params,
+        lti_param,
+        resource_link_id,
+    ):
+        if lti_param:
+            speed_grader_lti_params[lti_param] = "OTHER"
+        if resource_link_id:
+            speed_grader_request.GET["resource_link_id"] = resource_link_id
+
+        assert not plugin.speed_grader_resource_link_id(
+            speed_grader_request, speed_grader_lti_params
+        )
+
+    def test_speed_grader_resource_link_id_v11_without_a_course(
+        self, plugin, speed_grader_request, speed_grader_lti_params, assignment
+    ):
+        assignment.course = None
+        speed_grader_request.db.flush()
+
+        assert not plugin.speed_grader_resource_link_id(
+            speed_grader_request, speed_grader_lti_params
+        )
+
+    @pytest.fixture
+    def assignment(self, db_session):
+        assignment = factories.Assignment(
+            resource_link_id="RIGHT_RESOURCE_LINK_ID",
+            tool_consumer_instance_guid="GUID",
+            course=factories.Course(lms_id="CONTEXT_ID"),
+        )
+        db_session.flush()
+        return assignment
+
+    @pytest.fixture
+    def speed_grader_lti_params(self):
+        return {
+            "resource_link_id": "WRONG_RESOURCE_LINK_ID",
+            "tool_consumer_instance_guid": "GUID",
+            "context_id": "CONTEXT_ID",
+        }
+
+    @pytest.fixture
+    def speed_grader_request(self, pyramid_request, assignment):
+        pyramid_request.POST = {"learner_canvas_user_id": "1"}
+        pyramid_request.GET = {"resource_link_id": assignment.resource_link_id}
+        return pyramid_request
 
     def test_factory(self, pyramid_request):
         plugin = CanvasMiscPlugin.factory(sentinel.context, pyramid_request)

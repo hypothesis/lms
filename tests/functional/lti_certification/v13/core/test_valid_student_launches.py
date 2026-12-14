@@ -1,5 +1,6 @@
 import pytest
 
+from lms.models import User
 from tests.functional.lti_certification.v13.assertions import assert_launched_as_student
 
 
@@ -98,6 +99,30 @@ class TestValidStudentLaunches:
         response = do_student_launch()
 
         assert_launched_as_student(response)
+
+    def test_only_the_id_token_says_who_is_launching(
+        self, do_lti_launch, make_jwt, student_payload, db_session
+    ):
+        """Launch as Student with the LTI params of somebody else next to the ID token."""
+        other = {
+            "roles": "Instructor",
+            "user_id": "OTHER",
+            "lis_person_contact_email_primary": "other@example.com",
+            "lis_person_name_full": "OTHER",
+            "context_id": "OTHER",
+            "tool_consumer_instance_guid": "OTHER",
+        }
+
+        response = do_lti_launch(
+            {"id_token": make_jwt(student_payload), **other}, get_params=other
+        )
+
+        assert_launched_as_student(response)
+        user = db_session.query(User).one()
+        assert user.user_id == student_payload["sub"]
+        assert user.email == student_payload["email"]
+        assert user.display_name.startswith("STUDENT_FIRST_NAME")
+        assert "Instructor" not in user.roles
 
     @pytest.fixture
     def do_student_launch(self, do_lti_launch, make_jwt, student_payload):

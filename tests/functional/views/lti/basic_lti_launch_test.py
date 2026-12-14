@@ -8,7 +8,7 @@ import oauthlib.oauth1
 import pytest
 from h_matchers import Any
 
-from lms.models import Assignment, AutoGradingConfig
+from lms.models import Assignment, AutoGradingConfig, User
 from lms.resources._js_config import JSConfig
 
 
@@ -63,6 +63,57 @@ class TestBasicLTILaunch:
             .count()
             == 1
         )
+
+    def test_basic_lti_launch_ignores_lti_params_in_the_query_string(
+        self, do_lti_launch, db_session, lti_params, sign_lti_params, assignment
+    ):
+        post_params = sign_lti_params(dict(lti_params, roles="Learner"))
+
+        do_lti_launch(
+            get_params={
+                "roles": "Instructor",
+                "user_id": "OTHER",
+                "lis_person_contact_email_primary": "other@example.com",
+                "lis_person_name_full": "Other",
+                "context_id": "OTHER",
+                "url": "https://example.com/other.pdf",
+            },
+            post_params=post_params,
+            status=200,
+        )
+
+        user = db_session.query(User).one()
+        assert user.user_id == lti_params["user_id"]
+        assert user.roles == "Learner"
+        assert user.email == lti_params["lis_person_contact_email_primary"]
+        assert user.display_name == lti_params["lis_person_name_full"]
+        db_session.refresh(assignment)
+        assert assignment.document_url == "http://db-configured.com/document.pdf"
+        assert assignment.course.lms_id == lti_params["context_id"]
+
+    def test_basic_lti_launch_canvas_ignores_configuration_in_the_query_string(
+        self, do_lti_launch, db_session, url_launch_params
+    ):
+        _, post_params = url_launch_params
+
+        do_lti_launch(
+            get_params={
+                "url": "https://example.com/other.pdf",
+                "auto_grading_config": json.dumps(
+                    {
+                        "grading_type": "all_or_nothing",
+                        "activity_calculation": "separate",
+                        "required_annotations": 1,
+                    }
+                ),
+            },
+            post_params=post_params,
+            status=200,
+        )
+
+        assignment = db_session.query(Assignment).one()
+        assert assignment.document_url == "https://url-configured.com/document.pdf"
+        assert not db_session.query(AutoGradingConfig).count()
 
     def test_basic_lti_launch_canvas_deep_linking_canvas_file(
         self, do_lti_launch, db_session, canvas_file_launch_params, get_client_config
@@ -248,9 +299,14 @@ class TestBasicLTILaunch:
 
     @pytest.fixture
     def canvas_file_launch_params(self, lti_params, sign_lti_params):
-        return {"canvas_file": "true", "file_id": "2"}, sign_lti_params(
+        # Like Canvas does: the query params of the launch URL are also in the
+        # body, which is what gets signed.
+        get_params = {"canvas_file": "true", "file_id": "2"}
+
+        return get_params, sign_lti_params(
             dict(
                 lti_params,
+                **get_params,
                 custom_canvas_course_id="1",
                 tool_consumer_info_product_family_code="canvas",
             )
