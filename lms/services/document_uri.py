@@ -51,6 +51,7 @@ from lms.services.canvas import CanvasService
 from lms.services.d2l_api import D2LAPIClient
 from lms.services.jstor.service import JSTORService
 from lms.services.moodle import MoodleAPIClient
+from lms.services.video import video_provider_for_scheme, video_provider_scheme
 from lms.services.vitalsource.model import VSBookLocation
 from lms.services.youtube import YouTubeService, video_id_from_url
 
@@ -63,7 +64,7 @@ _HTTP_URL_REGEX = re.compile(r"^https?://", re.IGNORECASE)
 _CANVAS_STUDIO_REGEX = re.compile(r"canvas-studio:\/\/media\/(?P<media_id>.+)")
 
 
-def initial_document_uri(  # noqa: PLR0911
+def initial_document_uri(  # noqa: C901, PLR0911
     request, document_url: str, course: Course
 ) -> str | None:
     """
@@ -101,6 +102,14 @@ def initial_document_uri(  # noqa: PLR0911
             return None
         # The same URL as the client's VitalSourceContentIntegration.uri().
         return f"https://bookshelf.vitalsource.com/reader/books/{book_id}"
+
+    if scheme := video_provider_scheme(document_url):
+        provider = video_provider_for_scheme(
+            request, scheme, course.application_instance
+        )
+        if not provider or not (media_id := provider.media_id_from_url(document_url)):
+            return None
+        return provider.canonical_url(media_id)
 
     if match := _CANVAS_STUDIO_REGEX.search(document_url):
         # The same URL as CanvasStudioService.get_canonical_video_url(),

@@ -60,6 +60,13 @@ describe('ContentSelector', () => {
             path: 'https://lms.anno.co/api/canvas_studio/media',
           },
         },
+        panopto: {
+          enabled: true,
+          listMedia: {
+            authUrl: 'https://lms.anno.co/api/panopto/oauth/authorize',
+            path: 'https://lms.anno.co/api/panopto/media',
+          },
+        },
         moodle: {
           enabled: true,
           pagesEnabled: true,
@@ -146,6 +153,7 @@ describe('ContentSelector', () => {
         'canvas-file-button',
         'canvas-page-button',
         'canvas-studio-button',
+        'panopto-button',
         'blackboard-file-button',
         'd2l-file-button',
         'moodle-file-button',
@@ -245,6 +253,11 @@ describe('ContentSelector', () => {
         files: () => fakeConfig.filePicker.canvasStudio.listMedia,
       },
       {
+        name: 'Panopto',
+        buttonTestId: 'panopto-button',
+        files: () => fakeConfig.filePicker.panopto.listMedia,
+      },
+      {
         name: 'Blackboard',
         buttonTestId: 'blackboard-file-button',
         files: () => fakeConfig.filePicker.blackboard.listFiles,
@@ -321,6 +334,18 @@ describe('ContentSelector', () => {
         },
         missingFilesHelpLink:
           'https://community.canvaslms.com/t5/Canvas-Studio-Guide/How-do-I-use-Canvas-Studio/ta-p/1678',
+      },
+      {
+        name: 'panopto',
+        dialogName: 'panopto',
+        file: { id: 'panopto://media/123', display_name: 'Name' },
+        result: {
+          type: 'url',
+          url: 'panopto://media/123',
+          name: 'Panopto video: Name',
+        },
+        missingFilesHelpLink:
+          'https://support.panopto.com/s/article/Batch-Upload-Video-Files',
       },
       {
         name: 'blackboard files',

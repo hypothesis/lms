@@ -23,6 +23,7 @@ type DialogType =
   | 'd2lFile'
   | 'moodleFile'
   | 'moodlePage'
+  | 'panopto'
   | 'jstor'
   | 'url'
   | 'vitalSourceBook'
@@ -86,6 +87,7 @@ export default function ContentSelector({
         enabled: canvasStudioEnabled,
         listMedia: listCanvasStudioMediaApi,
       },
+      panopto: { enabled: panoptoEnabled, listMedia: listPanoptoMediaApi },
       google: {
         enabled: googleDriveEnabled,
         clientId: googleClientId,
@@ -239,6 +241,19 @@ export default function ContentSelector({
             selectContent(file, 'Canvas studio video')
           }
           missingFilesHelpLink="https://community.canvaslms.com/t5/Canvas-Studio-Guide/How-do-I-use-Canvas-Studio/ta-p/1678"
+          documentType="video"
+          withBreadcrumbs
+        />
+      );
+      break;
+    case 'panopto':
+      dialog = (
+        <LMSFilePicker
+          authToken={authToken}
+          listFilesApi={listPanoptoMediaApi}
+          onCancel={cancelDialog}
+          onSelectFile={(file: File) => selectContent(file, 'Panopto video')}
+          missingFilesHelpLink="https://support.panopto.com/s/article/Batch-Upload-Video-Files"
           documentType="video"
           withBreadcrumbs
         />
@@ -404,6 +419,15 @@ export default function ContentSelector({
             onClick={() => selectDialog('canvasStudio')}
           >
             Canvas Studio
+          </OptionButton>
+        )}
+        {panoptoEnabled && (
+          <OptionButton
+            data-testid="panopto-button"
+            details="Video"
+            onClick={() => selectDialog('panopto')}
+          >
+            Panopto
           </OptionButton>
         )}
         {blackboardFilesEnabled && (

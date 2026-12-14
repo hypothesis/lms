@@ -136,6 +136,24 @@ class TestFilePickerConfig:
                 "path": "/api/canvas_studio/media",
             }
 
+    @pytest.mark.parametrize("enabled", [True, False])
+    def test_panopto_config(self, pyramid_request, application_instance, enabled):
+        if enabled:
+            application_instance.settings.set(
+                "panopto", "host", "hypothesis.hosted.panopto.com"
+            )
+            application_instance.settings.set("panopto", "client_id", "some_id")
+
+        config = FilePickerConfig.panopto_config(pyramid_request, application_instance)
+
+        assert config["enabled"] is enabled
+
+        if enabled:
+            assert config["listMedia"] == {
+                "authUrl": "http://example.com/api/panopto/oauth/authorize",
+                "path": "/api/panopto/media",
+            }
+
     @pytest.mark.parametrize("enabled", (True, False))
     @pytest.mark.parametrize(
         "origin_from", (None, "custom_canvas_api_domain", "lms_url")

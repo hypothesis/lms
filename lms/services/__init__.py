@@ -45,6 +45,7 @@ from lms.services.rsa_key import RSAKeyService
 from lms.services.segment import SegmentService
 from lms.services.user import UserService
 from lms.services.user_preferences import UserPreferencesService
+from lms.services.video import PanoptoService
 from lms.services.vitalsource import VitalSourceService
 from lms.services.youtube import YouTubeService
 
@@ -71,6 +72,9 @@ def includeme(config):  # noqa: PLR0915
     config.register_service_factory("lms.services.canvas.factory", iface=CanvasService)
     config.register_service_factory(
         "lms.services.canvas_studio.factory", iface=CanvasStudioService
+    )
+    config.register_service_factory(
+        "lms.services.video.panopto.factory", iface=PanoptoService
     )
     config.register_service_factory("lms.services.user.factory", iface=UserService)
     config.register_service_factory(

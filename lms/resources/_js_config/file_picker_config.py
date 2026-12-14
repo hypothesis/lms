@@ -2,6 +2,7 @@ from lms.product.blackboard import Blackboard
 from lms.product.canvas import Canvas
 from lms.product.d2l import D2L
 from lms.services import JSTORService, VitalSourceService, YouTubeService
+from lms.services.video import PanoptoService
 
 
 class FilePickerConfig:
@@ -120,6 +121,19 @@ class FilePickerConfig:
             "listMedia": {
                 "authUrl": request.route_url("canvas_studio_api.oauth.authorize"),
                 "path": request.route_path("canvas_studio_api.media.list"),
+            },
+        }
+
+    @classmethod
+    def panopto_config(cls, request, application_instance):
+        if not PanoptoService.enabled_for(application_instance):
+            return {"enabled": False}
+
+        return {
+            "enabled": True,
+            "listMedia": {
+                "authUrl": request.route_url("panopto_api.oauth.authorize"),
+                "path": request.route_path("panopto_api.media.list"),
             },
         }
 

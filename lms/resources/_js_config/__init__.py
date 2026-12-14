@@ -23,6 +23,7 @@ from lms.services import (
     VitalSourceService,
     YouTubeService,
 )
+from lms.services.video import video_provider_scheme
 from lms.services.youtube import video_id_from_url
 from lms.validation.authentication import BearerTokenSchema
 from lms.views.helpers import via_url
@@ -173,6 +174,12 @@ class JSConfig:
             content_config = svc.get_client_focus_config(document_url)
             if content_config:
                 self._update_focus_config(content_config)
+
+        elif video_provider_scheme(document_url):
+            self._config["api"]["viaUrl"] = {
+                "authUrl": None,
+                "path": self._request.route_path("video_api.via_url"),
+            }
 
         elif jstor_service.enabled and document_url.startswith("jstor://"):
             self._config["viaUrl"] = jstor_service.via_url(self._request, document_url)
@@ -416,6 +423,7 @@ class JSConfig:
                     "moodle": FilePickerConfig.moodle_config(*args),
                     "canvas": FilePickerConfig.canvas_config(*args),
                     "canvasStudio": FilePickerConfig.canvas_studio_config(*args),
+                    "panopto": FilePickerConfig.panopto_config(*args),
                     "google": FilePickerConfig.google_files_config(*args),
                     "microsoftOneDrive": FilePickerConfig.microsoft_onedrive(*args),
                     "vitalSource": FilePickerConfig.vitalsource_config(*args),

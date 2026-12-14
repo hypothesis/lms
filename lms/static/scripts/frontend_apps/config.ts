@@ -166,6 +166,10 @@ export type FilePickerConfig = {
     enabled: boolean;
     listMedia: APICallInfo;
   };
+  panopto: {
+    enabled: boolean;
+    listMedia: APICallInfo;
+  };
   google: {
     enabled: boolean;
     clientId?: string;

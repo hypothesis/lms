@@ -56,6 +56,7 @@ from lms.services.rsa_key import RSAKeyService
 from lms.services.segment import SegmentService
 from lms.services.user import UserService
 from lms.services.user_preferences import UserPreferencesService
+from lms.services.video import PanoptoService
 from lms.services.vitalsource import VitalSourceService
 from lms.services.youtube import YouTubeService
 from tests import factories
@@ -107,6 +108,7 @@ __all__ = (  # noqa: RUF022
     "oauth_http_service",
     "organization_service",
     "organization_usage_report_service",
+    "panopto_service",
     "roster_service",
     "rsa_key_service",
     "user_service",
@@ -192,6 +194,11 @@ def canvas_service(mock_service, canvas_api_client):
 @pytest.fixture
 def canvas_studio_service(mock_service):
     return mock_service(CanvasStudioService)
+
+
+@pytest.fixture
+def panopto_service(mock_service):
+    return mock_service(PanoptoService)
 
 
 @pytest.fixture
