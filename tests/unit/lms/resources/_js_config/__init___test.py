@@ -340,7 +340,7 @@ class TestEnableLTILaunchMode:
     ):
         grouping_service.get_launch_grouping_type.return_value = grouping_type
         pyramid_request.lti_params["context_id"] = "CONTEXT_ID"
-        pyramid_request.params["learner_canvas_user_id"] = "CANVAS_USER_ID"
+        pyramid_request.POST["learner_canvas_user_id"] = "CANVAS_USER_ID"
         grouping_service.get_launch_grouping_type.return_value = grouping_type
         grouping_plugin.get_group_set_id.return_value = "GROUP_SET_ID"
 
@@ -374,6 +374,27 @@ class TestEnableLTILaunchMode:
 
         # Confirm we pass the schema for the sync end-point
         APISyncSchema(pyramid_request).load(sync_config["data"])
+
+    @pytest.mark.usefixtures("grouping_plugin")
+    def test_grading_student_id_ignores_the_query_string(
+        self,
+        js_config,
+        grouping_service,
+        course,
+        assignment,
+        grouping_plugin,
+        pyramid_request,
+    ):
+        grouping_service.get_launch_grouping_type.return_value = Grouping.Type.GROUP
+        grouping_plugin.get_group_set_id.return_value = "GROUP_SET_ID"
+        unsigned = {"learner_canvas_user_id": "FROM_QUERY"}
+        pyramid_request.GET = pyramid_request.params = unsigned
+        pyramid_request.POST = {}
+
+        js_config.enable_lti_launch_mode(course, assignment)
+
+        sync_config = js_config.asdict()["api"]["sync"]
+        assert sync_config["data"]["gradingStudentId"] is None
 
 
 class TestAddDocumentURL:
@@ -625,7 +646,7 @@ class TestAddCanvasSpeedgraderSettings:
     def test_it(self, js_config, pyramid_request, course, assignment, group_set):
         pyramid_request.feature.return_value = False
         if group_set:
-            pyramid_request.params["group_set"] = group_set
+            pyramid_request.POST["group_set"] = group_set
 
         js_config.add_canvas_speedgrader_settings(sentinel.document_url)
 
@@ -650,6 +671,24 @@ class TestAddCanvasSpeedgraderSettings:
             "method": "reportActivity",
             "events": ["create", "update"],
         }
+
+    def test_it_ignores_group_set_in_the_query_string(
+        self, js_config, pyramid_request, course, assignment
+    ):
+        pyramid_request.feature.return_value = False
+        unsigned = {"group_set": "FROM_QUERY"}
+        pyramid_request.GET = pyramid_request.params = unsigned
+        pyramid_request.POST = {}
+
+        js_config.add_canvas_speedgrader_settings(sentinel.document_url)
+
+        # Ensure `hypothesisClient` is added to config.
+        js_config.enable_lti_launch_mode(course, assignment)
+
+        submission_params = js_config.asdict()["canvas"]["speedGrader"][
+            "submissionParams"
+        ]
+        assert submission_params["group_set"] is None
 
 
 class TestEnableClientFeature:

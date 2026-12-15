@@ -121,6 +121,9 @@ class TestDeepLinkingLaunch:
         misc_plugin,
         user_service,
     ):
+        # Unsigned params must not reach the services.
+        pyramid_request.params = {"context_title": "FROM_QUERY"}
+
         deep_linking_launch(context, pyramid_request)
 
         application_instance_service.update_from_lti_params.assert_called_once_with(

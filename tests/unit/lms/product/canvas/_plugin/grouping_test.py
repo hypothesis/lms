@@ -197,11 +197,22 @@ class TestCanvasGroupingPlugin:
         assert canvas_api_client.group_category_groups.return_value == all_groups
 
     def test_sections_enabled_speedgrader(self, plugin, pyramid_request):
-        pyramid_request.params.update({"focused_user": sentinel.focused_user})
+        pyramid_request.POST.update({"focused_user": sentinel.focused_user})
 
         assert not plugin.sections_enabled(
             pyramid_request, sentinel.ai, sentinel.course
         )
+
+    def test_sections_enabled_ignores_the_query_string(self, plugin, pyramid_request):
+        unsigned = {"focused_user": "FROM_QUERY"}
+        pyramid_request.GET = pyramid_request.params = unsigned
+        pyramid_request.POST = {}
+        application_instance = factories.ApplicationInstance(developer_key=True)
+        course = factories.Course(
+            settings=JSONSettings({"canvas": {"sections_enabled": True}})
+        )
+
+        assert plugin.sections_enabled(pyramid_request, application_instance, course)
 
     def test_sections_enabled_developer_key(self, plugin, pyramid_request):
         application_instance = factories.ApplicationInstance(developer_key=None)

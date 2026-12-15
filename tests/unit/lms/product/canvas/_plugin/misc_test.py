@@ -30,7 +30,7 @@ class TestCanvasMiscPlugin:
     ):
         assignment = factories.Assignment()
         pyramid_request.lti_params["lis_result_sourcedid"] = grading_id
-        pyramid_request.params["focused_user"] = focused_user
+        pyramid_request.POST["focused_user"] = focused_user
         is_assignment_gradable.return_value = is_gradable
         if is_learner:
             request.getfixturevalue("user_is_learner")
@@ -48,6 +48,30 @@ class TestCanvasMiscPlugin:
             js_config.set_focused_user.assert_called_once_with(focused_user)
         else:
             js_config.set_focused_user.assert_not_called()
+
+    def test_post_launch_assignment_hook_ignores_the_query_string(
+        self, plugin, js_config, pyramid_request
+    ):
+        unsigned = {"focused_user": "FROM_QUERY"}
+        pyramid_request.GET = pyramid_request.params = unsigned
+        pyramid_request.POST = {}
+
+        plugin.post_launch_assignment_hook(
+            pyramid_request, js_config, factories.Assignment()
+        )
+
+        js_config.set_focused_user.assert_not_called()
+
+    def test_get_assignment_configuration_ignores_group_set_in_the_query_string(
+        self, plugin, pyramid_request
+    ):
+        unsigned = {"group_set": "FROM_QUERY"}
+        pyramid_request.GET = pyramid_request.params = unsigned
+        pyramid_request.POST = {}
+
+        config = plugin.get_assignment_configuration(pyramid_request, None, None)
+
+        assert config["group_set_id"] is None
 
     def test_get_assignment_configuration_with_auto_grading_config(
         self, plugin, pyramid_request
