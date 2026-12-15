@@ -164,6 +164,18 @@ def includeme(config):  # noqa: PLR0915
     )
     config.add_route("canvas_studio_api.via_url", "/api/canvas_studio/via_url")
 
+    config.add_route("panopto_api.oauth.authorize", "/api/panopto/oauth/authorize")
+    config.add_route("panopto_api.oauth.callback", "/api/panopto/oauth/callback")
+    config.add_route("panopto_api.oauth.refresh", "/api/panopto/oauth/refresh")
+
+    # Provider-agnostic video routes. See `lms.services.video`.
+    config.add_route("video_api.via_url", "/api/video/via_url")
+    config.add_route("video_api.transcript", "/api/video/transcript")
+    config.add_route("video_api.media.list", "/api/video/{scheme}/media")
+    config.add_route(
+        "video_api.folders.media.list", "/api/video/{scheme}/folders/{folder_id}/media"
+    )
+
     # JSTOR article IDs need a custom pattern because they may contain a slash,
     # after URL-decoding of the path.
     jstor_article_id_pat = r"(10\.[0-9]+/)?[^/]+"

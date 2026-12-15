@@ -29,6 +29,13 @@ class Service(StrEnum):
     See https://tw.instructuremedia.com/api/public/docs/.
     """
 
+    PANOPTO = "panopto"
+    """
+    Panopto API.
+
+    See https://demo.hosted.panopto.com/Panopto/api/docs/index.html.
+    """
+
 
 class OAuth2Token(Base):
     """

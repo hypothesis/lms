@@ -455,6 +455,14 @@ class TestAddDocumentURL:
             "path": "/api/canvas_studio/via_url",
         }
 
+    def test_video_provider_adds_config(self, js_config):
+        js_config.add_document_url("panopto://media/media_id")
+
+        assert js_config.asdict()["api"]["viaUrl"] == {
+            "authUrl": None,
+            "path": "/api/video/via_url",
+        }
+
     def test_vitalsource_sets_config_with_sso(
         self, js_config, pyramid_request, vitalsource_service
     ):

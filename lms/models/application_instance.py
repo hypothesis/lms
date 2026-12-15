@@ -42,6 +42,10 @@ class ApplicationSettings(JSONSettings):
         GOOGLE_DRIVE_FILES_ENABLED = "google_drive.files_enabled"
         MICROSOFT_ONEDRIVE_FILES_ENABLED = "microsoft_onedrive.files_enabled"
 
+        PANOPTO_HOST = "panopto.host"
+        PANOPTO_CLIENT_ID = "panopto.client_id"
+        PANOPTO_CLIENT_SECRET = "panopto.client_secret"  # noqa: S105
+
         MOODLE_API_TOKEN = "moodle.api_token"  # noqa: S105
         MOODLE_GROUPS_ENABLED = "moodle.groups_enabled"
         MOODLE_FILES_ENABLED = "moodle.files_enabled"
@@ -121,6 +125,11 @@ class ApplicationSettings(JSONSettings):
         ),
         Settings.MICROSOFT_ONEDRIVE_FILES_ENABLED: JSONSetting(
             Settings.MICROSOFT_ONEDRIVE_FILES_ENABLED, SettingFormat.BOOLEAN
+        ),
+        Settings.PANOPTO_HOST: JSONSetting(Settings.PANOPTO_HOST),
+        Settings.PANOPTO_CLIENT_ID: JSONSetting(Settings.PANOPTO_CLIENT_ID),
+        Settings.PANOPTO_CLIENT_SECRET: JSONSetting(
+            Settings.PANOPTO_CLIENT_SECRET, SettingFormat.AES_SECRET
         ),
         Settings.MOODLE_API_TOKEN: JSONSetting(
             Settings.MOODLE_API_TOKEN, SettingFormat.AES_SECRET

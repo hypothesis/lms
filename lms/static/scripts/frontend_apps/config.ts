@@ -120,6 +120,19 @@ export type AssignmentConfig = {
 };
 
 /**
+ * A video provider the instructor can pick videos from, eg. Panopto.
+ */
+export type VideoProviderConfig = {
+  /** URL scheme of the provider's document URLs. Identifies the provider. */
+  scheme: string;
+  /** Name of the provider shown to the user. */
+  label: string;
+  /** Help page linked when the user has no videos to pick from. */
+  helpUrl: string;
+  listMedia: APICallInfo;
+};
+
+/**
  * Configuration for the content/file picker app shown while configuring an
  * assignment.
  */
@@ -166,6 +179,8 @@ export type FilePickerConfig = {
     enabled: boolean;
     listMedia: APICallInfo;
   };
+  /** Video providers enabled for this install. See {@link VideoProviderConfig}. */
+  videoProviders: VideoProviderConfig[];
   google: {
     enabled: boolean;
     clientId?: string;
