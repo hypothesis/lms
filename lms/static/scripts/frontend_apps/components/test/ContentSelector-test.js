@@ -60,13 +60,18 @@ describe('ContentSelector', () => {
             path: 'https://lms.anno.co/api/canvas_studio/media',
           },
         },
-        panopto: {
-          enabled: true,
-          listMedia: {
-            authUrl: 'https://lms.anno.co/api/panopto/oauth/authorize',
-            path: 'https://lms.anno.co/api/panopto/media',
+        videoProviders: [
+          {
+            scheme: 'panopto',
+            label: 'Panopto',
+            helpUrl:
+              'https://support.panopto.com/s/article/Batch-Upload-Video-Files',
+            listMedia: {
+              authUrl: 'https://lms.anno.co/api/panopto/oauth/authorize',
+              path: 'https://lms.anno.co/api/video/panopto/media',
+            },
           },
-        },
+        ],
         moodle: {
           enabled: true,
           pagesEnabled: true,
@@ -255,7 +260,7 @@ describe('ContentSelector', () => {
       {
         name: 'Panopto',
         buttonTestId: 'panopto-button',
-        files: () => fakeConfig.filePicker.panopto.listMedia,
+        files: () => fakeConfig.filePicker.videoProviders[0].listMedia,
       },
       {
         name: 'Blackboard',
@@ -337,7 +342,7 @@ describe('ContentSelector', () => {
       },
       {
         name: 'panopto',
-        dialogName: 'panopto',
+        dialogName: 'videoProvider:panopto',
         file: { id: 'panopto://media/123', display_name: 'Name' },
         result: {
           type: 'url',

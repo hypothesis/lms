@@ -4,6 +4,7 @@ import pytest
 
 from lms.product import Product
 from lms.resources._js_config import FilePickerConfig
+from lms.services.video import VideoProviderEntry
 
 
 class TestFilePickerConfig:
@@ -136,23 +137,63 @@ class TestFilePickerConfig:
                 "path": "/api/canvas_studio/media",
             }
 
-    @pytest.mark.parametrize("enabled", [True, False])
-    def test_panopto_config(self, pyramid_request, application_instance, enabled):
-        if enabled:
-            application_instance.settings.set(
-                "panopto", "host", "hypothesis.hosted.panopto.com"
-            )
-            application_instance.settings.set("panopto", "client_id", "some_id")
+    def test_video_providers_config(self, pyramid_request, application_instance):
+        application_instance.settings.set(
+            "panopto", "host", "hypothesis.hosted.panopto.com"
+        )
+        application_instance.settings.set("panopto", "client_id", "some_id")
 
-        config = FilePickerConfig.panopto_config(pyramid_request, application_instance)
+        config = FilePickerConfig.video_providers_config(
+            pyramid_request, application_instance
+        )
 
-        assert config["enabled"] is enabled
-
-        if enabled:
-            assert config["listMedia"] == {
-                "authUrl": "http://example.com/api/panopto/oauth/authorize",
-                "path": "/api/panopto/media",
+        assert config == [
+            {
+                "scheme": "panopto",
+                "label": "Panopto",
+                "helpUrl": "https://support.panopto.com/s/article/Batch-Upload-Video-Files",
+                "listMedia": {
+                    "authUrl": "http://example.com/api/panopto/oauth/authorize",
+                    "path": "/api/video/panopto/media",
+                },
             }
+        ]
+
+    def test_video_providers_config_when_none_are_enabled(
+        self, pyramid_request, application_instance
+    ):
+        config = FilePickerConfig.video_providers_config(
+            pyramid_request, application_instance
+        )
+
+        assert config == []
+
+    def test_video_providers_config_without_a_login(
+        self, pyramid_request, application_instance, enabled_video_providers
+    ):
+        enabled_video_providers.return_value = {
+            "kaltura": VideoProviderEntry(
+                iface=sentinel.iface,
+                factory=sentinel.factory,
+                label="Kaltura",
+                help_url="https://example.com/help",
+            )
+        }
+
+        config = FilePickerConfig.video_providers_config(
+            pyramid_request, application_instance
+        )
+
+        assert config[0]["listMedia"] == {
+            "authUrl": None,
+            "path": "/api/video/kaltura/media",
+        }
+
+    @pytest.fixture
+    def enabled_video_providers(self, patch):
+        return patch(
+            "lms.resources._js_config.file_picker_config.enabled_video_providers"
+        )
 
     @pytest.mark.parametrize("enabled", (True, False))
     @pytest.mark.parametrize(

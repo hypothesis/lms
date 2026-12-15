@@ -20,7 +20,7 @@ class VideoFile(TypedDict):
     """A video or folder in a provider's library, as shown in the file picker.
 
     This is the shape `LMSFilePicker` expects. `id` is the document URL that
-    gets stored with the assignment for a video, and an opaque folder id for a 
+    gets stored with the assignment for a video, and an opaque folder id for a
     folder.
     """
 
@@ -69,6 +69,11 @@ class VideoProvider(Protocol):
 
     scheme: str
     """URL scheme of this provider's document URLs."""
+
+    @staticmethod
+    def enabled_for(application_instance) -> bool:
+        """Return whether this provider is configured for an install."""
+        ...
 
     def list_media(self, folder_id: str | None = None) -> list[VideoFile]:
         """List the folders and videos the current user can choose from.

@@ -2,7 +2,7 @@
 
 Assignments store their video as `<scheme>://media/<id>`, so the scheme is
 what picks the provider. Adding a provider means adding a row here; the launch
-view, `document_uri` and the file picker don't change.
+view, `document_uri` and the file picker read it from here.
 """
 
 from dataclasses import dataclass
@@ -31,10 +31,20 @@ class VideoProviderEntry:
     label: str
     """Name shown to instructors in the file picker."""
 
+    help_url: str
+    """Provider's help page, linked from the file picker when it has no videos."""
+
+    authorize_route: str | None = None
+    """Route that starts this provider's login, or None if it doesn't need one."""
+
 
 VIDEO_PROVIDERS: dict[str, VideoProviderEntry] = {
     PanoptoService.scheme: VideoProviderEntry(
-        iface=PanoptoService, factory=panopto_service_for, label="Panopto"
+        iface=PanoptoService,
+        factory=panopto_service_for,
+        label="Panopto",
+        help_url="https://support.panopto.com/s/article/Batch-Upload-Video-Files",
+        authorize_route="panopto_api.oauth.authorize",
     )
 }
 
@@ -57,7 +67,29 @@ def video_provider_for(request, document_url: str) -> VideoProvider | None:
     if not (scheme := video_provider_scheme(document_url)):
         return None
 
-    return request.find_service(VIDEO_PROVIDERS[scheme].iface)
+    return video_provider_by_scheme(request, scheme)
+
+
+def video_provider_by_scheme(request, scheme: str) -> VideoProvider | None:
+    """Return the provider registered for `scheme`, or None.
+
+    The provider acts as the user making the request.
+    """
+    if not (entry := VIDEO_PROVIDERS.get(scheme)):
+        return None
+
+    return request.find_service(entry.iface)
+
+
+def enabled_video_providers(
+    application_instance: ApplicationInstance,
+) -> dict[str, VideoProviderEntry]:
+    """Return the providers that are configured for `application_instance`."""
+    return {
+        scheme: entry
+        for scheme, entry in VIDEO_PROVIDERS.items()
+        if entry.iface.enabled_for(application_instance)  # type: ignore[attr-defined]
+    }
 
 
 def video_provider_for_scheme(

@@ -1,4 +1,4 @@
-"""Views for authorizing with Panopto and listing videos.
+"""Views for authorizing with Panopto.
 
 See `PanoptoService` for more details.
 """
@@ -51,25 +51,3 @@ def oauth2_redirect_error(request):
     )
 
     return {}
-
-
-@view_config(
-    request_method="GET",
-    route_name="panopto_api.media.list",
-    renderer="json",
-    permission=Permissions.API,
-)
-def list_media(request):
-    return request.find_service(PanoptoService).list_media()
-
-
-@view_config(
-    request_method="GET",
-    route_name="panopto_api.folders.media.list",
-    renderer="json",
-    permission=Permissions.API,
-)
-def list_folder(request):
-    return request.find_service(PanoptoService).list_media(
-        request.matchdict["folder_id"]
-    )

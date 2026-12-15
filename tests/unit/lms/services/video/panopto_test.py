@@ -97,13 +97,13 @@ class TestPanoptoService:
                 "type": "Folder",
                 "id": "folder_1",
                 "display_name": "A folder",
-                "contents": {"path": "/api/panopto/folders/folder_1/media"},
+                "contents": {"path": "/api/video/panopto/folders/folder_1/media"},
             },
             {
                 "type": "Folder",
                 "id": "folder_2",
                 "display_name": "Folder folder_2",
-                "contents": {"path": "/api/panopto/folders/folder_2/media"},
+                "contents": {"path": "/api/video/panopto/folders/folder_2/media"},
             },
             {
                 "type": "File",

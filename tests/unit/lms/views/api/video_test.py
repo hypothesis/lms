@@ -91,6 +91,42 @@ class TestViaURL:
         return patch("lms.views.api.video._transcript_url")
 
 
+class TestListMedia:
+    def test_it(self, pyramid_request, provider, video_provider_by_scheme):
+        pyramid_request.matchdict["scheme"] = "panopto"
+
+        result = views.list_media(pyramid_request)
+
+        video_provider_by_scheme.assert_called_once_with(pyramid_request, "panopto")
+        provider.list_media.assert_called_once_with(None)
+        assert result == provider.list_media.return_value
+
+    def test_it_lists_a_folder(self, pyramid_request, provider):
+        pyramid_request.matchdict.update(scheme="panopto", folder_id="folder_1")
+
+        result = views.list_media(pyramid_request)
+
+        provider.list_media.assert_called_once_with("folder_1")
+        assert result == provider.list_media.return_value
+
+    def test_it_404s_for_an_unregistered_scheme(
+        self, pyramid_request, video_provider_by_scheme
+    ):
+        pyramid_request.matchdict["scheme"] = "vimeo"
+        video_provider_by_scheme.return_value = None
+
+        with pytest.raises(HTTPNotFound):
+            views.list_media(pyramid_request)
+
+    @pytest.fixture
+    def provider(self, video_provider_by_scheme):
+        return video_provider_by_scheme.return_value
+
+    @pytest.fixture
+    def video_provider_by_scheme(self, patch):
+        return patch("lms.views.api.video.video_provider_by_scheme")
+
+
 class TestTranscriptURL:
     def test_it_signs_the_url(self, pyramid_request):
         url = views._transcript_url(pyramid_request, "panopto", "the_media_id")  # noqa: SLF001

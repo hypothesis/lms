@@ -48,20 +48,3 @@ class TestOAuth2RedirectError:
         from unittest.mock import MagicMock  # noqa: PLC0415
 
         return MagicMock()
-
-
-@pytest.mark.usefixtures("panopto_service")
-class TestListMedia:
-    def test_list_media(self, pyramid_request, panopto_service):
-        result = views.list_media(pyramid_request)
-
-        panopto_service.list_media.assert_called_once_with()
-        assert result == panopto_service.list_media.return_value
-
-    def test_list_folder(self, pyramid_request, panopto_service):
-        pyramid_request.matchdict["folder_id"] = "folder_1"
-
-        result = views.list_folder(pyramid_request)
-
-        panopto_service.list_media.assert_called_once_with("folder_1")
-        assert result == panopto_service.list_media.return_value

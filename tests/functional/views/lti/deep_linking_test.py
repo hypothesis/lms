@@ -70,9 +70,9 @@ class TestDeepLinkingLaunch:
                 "redirectURI": "http://localhost/onedrive/filepicker/redirect",
             },
             "moodle": {"enabled": False, "pagesEnabled": False},
-            "panopto": {"enabled": False},
             "promptForTitle": True,
             "promptForGradable": False,
+            "videoProviders": [],
             "vitalSource": {"enabled": False},
             "youtube": {"enabled": Any()},
         }

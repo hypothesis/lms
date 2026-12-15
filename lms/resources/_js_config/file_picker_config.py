@@ -2,7 +2,7 @@ from lms.product.blackboard import Blackboard
 from lms.product.canvas import Canvas
 from lms.product.d2l import D2L
 from lms.services import JSTORService, VitalSourceService, YouTubeService
-from lms.services.video import PanoptoService
+from lms.services.video import enabled_video_providers
 
 
 class FilePickerConfig:
@@ -125,17 +125,24 @@ class FilePickerConfig:
         }
 
     @classmethod
-    def panopto_config(cls, request, application_instance):
-        if not PanoptoService.enabled_for(application_instance):
-            return {"enabled": False}
-
-        return {
-            "enabled": True,
-            "listMedia": {
-                "authUrl": request.route_url("panopto_api.oauth.authorize"),
-                "path": request.route_path("panopto_api.media.list"),
-            },
-        }
+    def video_providers_config(cls, request, application_instance):
+        """Get the config of each video provider enabled for this install."""
+        return [
+            {
+                "scheme": scheme,
+                "label": entry.label,
+                "helpUrl": entry.help_url,
+                "listMedia": {
+                    "authUrl": (
+                        request.route_url(entry.authorize_route)
+                        if entry.authorize_route
+                        else None
+                    ),
+                    "path": request.route_path("video_api.media.list", scheme=scheme),
+                },
+            }
+            for scheme, entry in enabled_video_providers(application_instance).items()
+        ]
 
     @classmethod
     def google_files_config(cls, request, application_instance):

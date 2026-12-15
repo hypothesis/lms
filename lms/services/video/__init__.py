@@ -7,6 +7,8 @@ from lms.services.video._provider import (
 from lms.services.video._registry import (
     VIDEO_PROVIDERS,
     VideoProviderEntry,
+    enabled_video_providers,
+    video_provider_by_scheme,
     video_provider_for,
     video_provider_for_scheme,
     video_provider_scheme,
@@ -21,6 +23,8 @@ __all__ = [
     "VideoProvider",
     "VideoProviderEntry",
     "VideoUnavailableError",
+    "enabled_video_providers",
+    "video_provider_by_scheme",
     "video_provider_for",
     "video_provider_for_scheme",
     "video_provider_scheme",

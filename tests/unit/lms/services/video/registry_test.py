@@ -4,6 +4,8 @@ import pytest
 
 from lms.services.video import (
     VideoUnavailableError,
+    enabled_video_providers,
+    video_provider_by_scheme,
     video_provider_for,
     video_provider_for_scheme,
     video_provider_scheme,
@@ -43,6 +45,27 @@ class TestVideoProviderFor:
 
     def test_it_returns_None_for_an_unregistered_scheme(self, pyramid_request):
         assert video_provider_for(pyramid_request, "https://example.com") is None
+
+
+@pytest.mark.usefixtures("panopto_service")
+class TestVideoProviderByScheme:
+    def test_it(self, pyramid_request, panopto_service):
+        assert video_provider_by_scheme(pyramid_request, "panopto") is panopto_service
+
+    def test_it_returns_None_for_an_unregistered_scheme(self, pyramid_request):
+        assert video_provider_by_scheme(pyramid_request, "vimeo") is None
+
+
+class TestEnabledVideoProviders:
+    def test_it(self):
+        application_instance = factories.ApplicationInstance()
+        application_instance.settings.set("panopto", "host", "panopto.example.com")
+        application_instance.settings.set("panopto", "client_id", "the_client_id")
+
+        assert list(enabled_video_providers(application_instance)) == ["panopto"]
+
+    def test_it_leaves_out_providers_that_are_not_configured(self):
+        assert enabled_video_providers(factories.ApplicationInstance()) == {}
 
 
 @pytest.mark.usefixtures("aes_service", "http_service")

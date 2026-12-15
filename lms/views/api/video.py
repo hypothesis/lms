@@ -1,8 +1,8 @@
-"""Provider-agnostic views for launching video assignments.
+"""Provider-agnostic views for picking and launching video assignments.
 
-These replace the per-provider `via_url` view that Canvas Studio has. Which
-provider handles a launch is decided by the assignment's document URL scheme,
-so adding a provider adds no views here.
+These replace the per-provider views that Canvas Studio has. Which provider
+handles a request is decided by a URL scheme, so adding a provider adds no
+views here.
 """
 
 from h_vialib.exceptions import TokenException
@@ -14,6 +14,7 @@ from pyramid.view import view_config
 from lms.security import Permissions
 from lms.services.video import (
     VideoUnavailableError,
+    video_provider_by_scheme,
     video_provider_for,
     video_provider_for_scheme,
 )
@@ -65,6 +66,27 @@ def via_url(request):
             player=playback.player,
         )
     }
+
+
+@view_config(
+    request_method="GET",
+    route_name="video_api.media.list",
+    renderer="json",
+    permission=Permissions.API,
+)
+@view_config(
+    request_method="GET",
+    route_name="video_api.folders.media.list",
+    renderer="json",
+    permission=Permissions.API,
+)
+def list_media(request):
+    """List a provider's folders and videos for the file picker."""
+    provider = video_provider_by_scheme(request, request.matchdict["scheme"])
+    if not provider:
+        raise HTTPNotFound()  # noqa: RSE102
+
+    return provider.list_media(request.matchdict.get("folder_id"))
 
 
 @view_config(request_method="GET", route_name="video_api.transcript")

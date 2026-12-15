@@ -195,7 +195,9 @@ class PanoptoService:
                 "display_name": folder["name"] or f"Folder {folder['id']}",
                 "contents": {
                     "path": self._request.route_path(
-                        "panopto_api.folders.media.list", folder_id=folder["id"]
+                        "video_api.folders.media.list",
+                        scheme=self.scheme,
+                        folder_id=folder["id"],
                     )
                 },
             }
@@ -335,7 +337,7 @@ class PanoptoService:
     def _service_auth_header(self) -> dict[str, str]:
         """Return an Authorization header for the install's own identity.
 
-        The Panopto admin still has to grant that client access to the folders 
+        The Panopto admin still has to grant that client access to the folders
         their instructors use, or these requests come back 403.
 
         The token is only cached for the life of this service (one request).
