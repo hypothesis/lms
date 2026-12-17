@@ -23,6 +23,11 @@ class TestBasicLTILaunch:
         assert response.headers["Content-Type"] == Any.string.matching("^text/html")
         assert response.html
 
+    def test_replayed_requests_are_forbidden(self, lti_params, do_lti_launch):
+        do_lti_launch(post_params=lti_params, status=200)
+
+        do_lti_launch(post_params=lti_params, status=403)
+
     def test_unconfigured_basic_lti_launch(
         self, lti_params, do_lti_launch, get_client_config
     ):
