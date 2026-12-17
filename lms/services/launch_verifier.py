@@ -1,7 +1,11 @@
 """LTI launch request verifier service."""
 
-from oauthlib.oauth1 import RequestValidator, SignatureOnlyEndpoint
+from datetime import datetime, timedelta
 
+from oauthlib.oauth1 import RequestValidator, SignatureOnlyEndpoint
+from sqlalchemy.dialects.postgresql import insert
+
+from lms.models import TaskDone
 from lms.services.application_instance import ApplicationInstanceNotFound
 
 
@@ -80,7 +84,7 @@ class LaunchVerifier:
         if method != "POST":
             raise LTIOAuthError("LTI launches should use POST")  # noqa: EM101, TRY003
 
-        is_valid, _request = self._oauth1_endpoint.validate_request(
+        is_valid, oauth_request = self._oauth1_endpoint.validate_request(
             # The docs for `validate_request` say to send the full URL with
             # params, but here we don't. I think LTI tool consumers sign
             # without any params, but some times add some (looking at you
@@ -93,6 +97,28 @@ class LaunchVerifier:
 
         if not is_valid:
             raise LTIOAuthError("OAuth signature is not valid")  # noqa: EM101, TRY003
+
+        if not self._is_new_nonce(oauth_request):
+            raise LTIOAuthError("OAuth nonce has already been used")  # noqa: EM101, TRY003
+
+    def _is_new_nonce(self, oauth_request) -> bool:
+        """Record the request's nonce, return False if it was already used."""
+        key = (
+            f"lti_11_nonce::{oauth_request.client_key}"
+            f"::{oauth_request.timestamp}::{oauth_request.nonce}"
+        )
+        # Past this point the timestamp is too old to be accepted anyway.
+        expires_at = datetime.utcfromtimestamp(  # noqa: DTZ004
+            int(oauth_request.timestamp)
+        ) + timedelta(seconds=_OAuthRequestValidator.timestamp_lifetime)
+
+        inserted = self._request.db.execute(
+            insert(TaskDone)
+            .values(key=key, expires_at=expires_at)
+            .on_conflict_do_nothing(index_elements=["key"])
+            .returning(TaskDone.id)
+        )
+        return inserted.first() is not None
 
 
 class _OAuthRequestValidator(RequestValidator):
@@ -130,6 +156,9 @@ class _OAuthRequestValidator(RequestValidator):
     ):
         """Validate that the nonce has not been used before."""
 
+        # oauthlib calls this before it checks the signature. Nonces are
+        # checked in `LaunchVerifier` instead, once the signature is known to
+        # be valid, so only genuine launches get to write to the DB.
         return True
 
     def validate_client_key(self, client_key, request):  # noqa: ARG002

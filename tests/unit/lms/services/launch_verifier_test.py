@@ -1,6 +1,7 @@
 import time
 from collections import OrderedDict
-from unittest.mock import create_autospec, sentinel
+from datetime import datetime, timedelta
+from unittest.mock import Mock, create_autospec, sentinel
 from urllib.parse import urlencode
 
 import oauthlib.common
@@ -8,6 +9,7 @@ import oauthlib.oauth1
 import pytest
 from oauthlib.oauth1 import SignatureOnlyEndpoint
 
+from lms.models import TaskDone
 from lms.services import (
     ApplicationInstanceNotFound,
     ConsumerKeyLaunchVerificationError,
@@ -93,6 +95,37 @@ class TestVerifyLaunchRequest:
         with pytest.raises(LTIOAuthError):
             verify()
 
+    def test_it_records_the_nonce(self, verify, form_values, db_session):
+        verify()
+
+        task_done = db_session.query(TaskDone).one()
+        assert task_done.key == (
+            f"lti_11_nonce::TEST_OAUTH_CONSUMER_KEY::{form_values['oauth_timestamp']}"
+            f"::{form_values['oauth_nonce']}"
+        )
+        assert task_done.expires_at == datetime.utcfromtimestamp(  # noqa: DTZ004
+            int(form_values["oauth_timestamp"])
+        ) + timedelta(minutes=5)
+
+    def test_it_raises_if_the_nonce_has_already_been_used(
+        self, verify, pyramid_request
+    ):
+        verify()
+
+        with pytest.raises(LTIOAuthError):
+            # The same request again, as seen by another request's verifier.
+            LaunchVerifier(sentinel.context, pyramid_request).verify()
+
+    def test_it_doesnt_raise_if_the_nonce_is_new(
+        self, verify, form_values, pyramid_request
+    ):
+        verify()
+        form_values["oauth_nonce"] = "ANOTHER_NONCE"
+        form_values.sign()
+        pyramid_request.body = urlencode(form_values)
+
+        LaunchVerifier(sentinel.context, pyramid_request).verify()
+
     # See https://github.com/hypothesis/lms/issues/689
     def test_it_verifies_urls_with_percent_encoded_chars_in_params(
         self, verify, form_values
@@ -171,7 +204,10 @@ class TestVerifyLaunchRequestMocked:
             verifier.verify()
 
     def test_it_caches_a_successful_verification_result(self, verifier, oauth_endpoint):
-        oauth_endpoint.validate_request.return_value = True, sentinel.request
+        oauth_endpoint.validate_request.return_value = (
+            True,
+            Mock(client_key="KEY", timestamp=str(int(time.time())), nonce="NONCE"),
+        )
         # Even if verify_lti_launch_request() is called multiple times, the
         # actual verification is done only once per request.
         verifier.verify()
