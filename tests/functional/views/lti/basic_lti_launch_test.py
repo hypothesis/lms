@@ -219,7 +219,11 @@ class TestBasicLTILaunch:
         # the head would drop every phase after the first: the surplus is
         # deleted rather than relinked.
         do_lti_launch(post_params=post_params, status=200)
-        do_lti_launch(post_params=post_params, status=200)
+        # A launch of its own, the LMS never sends the same nonce twice.
+        do_lti_launch(
+            post_params=sign_lti_params(dict(post_params, oauth_nonce="SECOND_NONCE")),
+            status=200,
+        )
 
         assignment = (
             db_session.query(Assignment)
