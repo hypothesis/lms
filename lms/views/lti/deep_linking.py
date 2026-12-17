@@ -142,7 +142,11 @@ class LTI13DeepLinkingFieldsRequestSchema(DeepLinkingFieldsRequestSchema):
     opaque_data_lti13 = fields.Dict(required=False, allow_none=True)
 
 
-@view_defaults(request_method="POST", renderer="json")
+@view_defaults(
+    request_method="POST",
+    renderer="json",
+    permission=Permissions.LTI_CONFIGURE_ASSIGNMENT,
+)
 class DeepLinkingFieldsViews:
     """
     Views that return the required form fields to complete a deep linking request to the LMS.

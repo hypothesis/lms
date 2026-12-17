@@ -138,13 +138,49 @@ class TestDeepLinkingFieldsViews:
         custom = content_items["@graph"][0]["custom"]
         assert custom["due_date"] == "2026-07-01T12:00:00+00:00"
 
+    @pytest.mark.parametrize(
+        "path",
+        ["/lti/1.1/deep_linking/form_fields", "/lti/1.3/deep_linking/form_fields"],
+    )
+    @pytest.mark.parametrize("roles", ["Learner"])
+    def test_form_fields_are_forbidden_for_learners(
+        self, app, authorization_param, path
+    ):
+        app.post_json(
+            path,
+            params={
+                "content_item_return_url": "https://example.com/return",
+                "content": {"type": "url", "url": "https://example.com"},
+            },
+            headers={"Authorization": f"Bearer {authorization_param}"},
+            status=403,
+        )
+
+    @pytest.mark.parametrize(
+        "path",
+        ["/lti/1.1/deep_linking/form_fields", "/lti/1.3/deep_linking/form_fields"],
+    )
+    def test_form_fields_are_forbidden_without_a_token(self, app, path):
+        app.post_json(
+            path,
+            params={
+                "content_item_return_url": "https://example.com/return",
+                "content": {"type": "url", "url": "https://example.com"},
+            },
+            status=403,
+        )
+
     @pytest.fixture
-    def lti_user(self, application_instance, lti_params):
+    def roles(self, lti_params):
+        return lti_params["roles"]
+
+    @pytest.fixture
+    def lti_user(self, application_instance, lti_params, roles):
         return factories.LTIUser(
             application_instance_id=application_instance.id,
             application_instance=application_instance,
             user_id=lti_params["user_id"],
-            roles=lti_params["roles"],
+            roles=roles,
         )
 
     @pytest.fixture
