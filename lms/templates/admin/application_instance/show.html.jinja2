@@ -196,6 +196,9 @@
                             {{ settings_text_field("Panopto host", "panopto", "host") }}
                             {{ settings_text_field("Panopto client ID", "panopto", "client_id") }}
                             {{ settings_secret_field("Panopto client secret", "panopto", "client_secret") }}
+                            {{ settings_text_field("Kaltura partner ID", "kaltura", "partner_id") }}
+                            {{ settings_secret_field("Kaltura admin secret", "kaltura", "admin_secret") }}
+                            {{ settings_text_field("Kaltura service URL (blank for www.kaltura.com)", "kaltura", "service_url") }}
                             {{ settings_checkbox("Google Drive enabled", "google_drive", "files_enabled", default=True) }}
                             {{ settings_checkbox("Microsoft OneDrive enabled", "microsoft_onedrive", "files_enabled", default=True) }}
                             {{ settings_checkbox('JSTOR enabled', 'jstor', 'enabled') }}

@@ -424,6 +424,7 @@ class JSConfig:
                     "canvas": FilePickerConfig.canvas_config(*args),
                     "canvasStudio": FilePickerConfig.canvas_studio_config(*args),
                     "panopto": FilePickerConfig.panopto_config(*args),
+                    "kaltura": FilePickerConfig.kaltura_config(*args),
                     "google": FilePickerConfig.google_files_config(*args),
                     "microsoftOneDrive": FilePickerConfig.microsoft_onedrive(*args),
                     "vitalSource": FilePickerConfig.vitalsource_config(*args),

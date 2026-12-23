@@ -42,6 +42,10 @@ class ApplicationSettings(JSONSettings):
         GOOGLE_DRIVE_FILES_ENABLED = "google_drive.files_enabled"
         MICROSOFT_ONEDRIVE_FILES_ENABLED = "microsoft_onedrive.files_enabled"
 
+        KALTURA_PARTNER_ID = "kaltura.partner_id"
+        KALTURA_ADMIN_SECRET = "kaltura.admin_secret"  # noqa: S105
+        KALTURA_SERVICE_URL = "kaltura.service_url"
+
         PANOPTO_HOST = "panopto.host"
         PANOPTO_CLIENT_ID = "panopto.client_id"
         PANOPTO_CLIENT_SECRET = "panopto.client_secret"  # noqa: S105
@@ -126,6 +130,11 @@ class ApplicationSettings(JSONSettings):
         Settings.MICROSOFT_ONEDRIVE_FILES_ENABLED: JSONSetting(
             Settings.MICROSOFT_ONEDRIVE_FILES_ENABLED, SettingFormat.BOOLEAN
         ),
+        Settings.KALTURA_PARTNER_ID: JSONSetting(Settings.KALTURA_PARTNER_ID),
+        Settings.KALTURA_ADMIN_SECRET: JSONSetting(
+            Settings.KALTURA_ADMIN_SECRET, SettingFormat.AES_SECRET
+        ),
+        Settings.KALTURA_SERVICE_URL: JSONSetting(Settings.KALTURA_SERVICE_URL),
         Settings.PANOPTO_HOST: JSONSetting(Settings.PANOPTO_HOST),
         Settings.PANOPTO_CLIENT_ID: JSONSetting(Settings.PANOPTO_CLIENT_ID),
         Settings.PANOPTO_CLIENT_SECRET: JSONSetting(

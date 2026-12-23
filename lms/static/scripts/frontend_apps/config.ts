@@ -170,6 +170,10 @@ export type FilePickerConfig = {
     enabled: boolean;
     listMedia: APICallInfo;
   };
+  kaltura: {
+    enabled: boolean;
+    listMedia: APICallInfo;
+  };
   google: {
     enabled: boolean;
     clientId?: string;

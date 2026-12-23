@@ -11,10 +11,12 @@ from lms.services.video._registry import (
     video_provider_for_scheme,
     video_provider_scheme,
 )
+from lms.services.video.kaltura import KalturaService
 from lms.services.video.panopto import PanoptoService
 
 __all__ = [
     "VIDEO_PROVIDERS",
+    "KalturaService",
     "PanoptoService",
     "VideoFile",
     "VideoPlayback",

@@ -2,7 +2,7 @@ from lms.product.blackboard import Blackboard
 from lms.product.canvas import Canvas
 from lms.product.d2l import D2L
 from lms.services import JSTORService, VitalSourceService, YouTubeService
-from lms.services.video import PanoptoService
+from lms.services.video import KalturaService, PanoptoService
 
 
 class FilePickerConfig:
@@ -134,6 +134,21 @@ class FilePickerConfig:
             "listMedia": {
                 "authUrl": request.route_url("panopto_api.oauth.authorize"),
                 "path": request.route_path("panopto_api.media.list"),
+            },
+        }
+
+    @classmethod
+    def kaltura_config(cls, request, application_instance):
+        if not KalturaService.enabled_for(application_instance):
+            return {"enabled": False}
+
+        return {
+            "enabled": True,
+            "listMedia": {
+                # Kaltura authenticates with the install's own credentials, so
+                # unlike the other providers there is nothing to authorize.
+                "authUrl": None,
+                "path": request.route_path("kaltura_api.media.list"),
             },
         }
 

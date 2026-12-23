@@ -172,6 +172,13 @@ def includeme(config):  # noqa: PLR0915
         "panopto_api.folders.media.list", "/api/panopto/folders/{folder_id}/media"
     )
 
+    # Kaltura has no OAuth flow, so it needs no authorize/callback/refresh.
+    config.add_route("kaltura_api.media.list", "/api/kaltura/media")
+    config.add_route(
+        "kaltura_api.categories.media.list",
+        "/api/kaltura/categories/{category_id}/media",
+    )
+
     # Provider-agnostic video routes. See `lms.services.video`.
     config.add_route("video_api.via_url", "/api/video/via_url")
     config.add_route("video_api.transcript", "/api/video/transcript")

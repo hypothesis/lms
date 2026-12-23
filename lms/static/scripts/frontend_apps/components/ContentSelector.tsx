@@ -24,6 +24,7 @@ type DialogType =
   | 'moodleFile'
   | 'moodlePage'
   | 'panopto'
+  | 'kaltura'
   | 'jstor'
   | 'url'
   | 'vitalSourceBook'
@@ -88,6 +89,7 @@ export default function ContentSelector({
         listMedia: listCanvasStudioMediaApi,
       },
       panopto: { enabled: panoptoEnabled, listMedia: listPanoptoMediaApi },
+      kaltura: { enabled: kalturaEnabled, listMedia: listKalturaMediaApi },
       google: {
         enabled: googleDriveEnabled,
         clientId: googleClientId,
@@ -254,6 +256,19 @@ export default function ContentSelector({
           onCancel={cancelDialog}
           onSelectFile={(file: File) => selectContent(file, 'Panopto video')}
           missingFilesHelpLink="https://support.panopto.com/s/article/Batch-Upload-Video-Files"
+          documentType="video"
+          withBreadcrumbs
+        />
+      );
+      break;
+    case 'kaltura':
+      dialog = (
+        <LMSFilePicker
+          authToken={authToken}
+          listFilesApi={listKalturaMediaApi}
+          onCancel={cancelDialog}
+          onSelectFile={(file: File) => selectContent(file, 'Kaltura video')}
+          missingFilesHelpLink="https://knowledge.kaltura.com/help/upload-media-from-your-desktop"
           documentType="video"
           withBreadcrumbs
         />
@@ -428,6 +443,15 @@ export default function ContentSelector({
             onClick={() => selectDialog('panopto')}
           >
             Panopto
+          </OptionButton>
+        )}
+        {kalturaEnabled && (
+          <OptionButton
+            data-testid="kaltura-button"
+            details="Video"
+            onClick={() => selectDialog('kaltura')}
+          >
+            Kaltura
           </OptionButton>
         )}
         {blackboardFilesEnabled && (

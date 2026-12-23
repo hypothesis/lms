@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 
 from lms.models import ApplicationInstance
 from lms.services.video._provider import VideoProvider
+from lms.services.video.kaltura import KalturaService, kaltura_service_for
 from lms.services.video.panopto import PanoptoService, panopto_service_for
 
 
@@ -35,7 +36,10 @@ class VideoProviderEntry:
 VIDEO_PROVIDERS: dict[str, VideoProviderEntry] = {
     PanoptoService.scheme: VideoProviderEntry(
         iface=PanoptoService, factory=panopto_service_for, label="Panopto"
-    )
+    ),
+    KalturaService.scheme: VideoProviderEntry(
+        iface=KalturaService, factory=kaltura_service_for, label="Kaltura"
+    ),
 }
 
 
