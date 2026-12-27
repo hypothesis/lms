@@ -1,12 +1,15 @@
 import json
-from unittest.mock import sentinel
+from unittest.mock import create_autospec, sentinel
 
+import aiohttp
 import pytest
 from marshmallow import fields
+from multidict import CIMultiDict, CIMultiDictProxy
 from pyramid.httpexceptions import HTTPUnsupportedMediaType
 from pyramid.testing import DummyRequest
+from yarl import URL
 
-from lms.services import ExternalRequestError
+from lms.services import ExternalAsyncRequestError, ExternalRequestError
 from lms.validation._base import (
     JSONPyramidRequestSchema,
     PyramidRequestSchema,
@@ -105,3 +108,70 @@ class TestRequestsResponseSchema:
         assert exc.request == sentinel.request
         assert exc.response == response
         assert exc.validation_errors == validation_errors
+
+    def test_it_returns_the_parsed_data_for_valid_aiohttp_response(self):
+        response = create_autospec(aiohttp.ClientResponse, instance=True)
+        response.sync_text = '{"test_field": "test_value"}'
+        response.json = lambda: json.loads(response.sync_text)
+        schema = self.MySchema(response)
+
+        parsed_data = schema.parse()
+
+        assert parsed_data == {"test_field": "test_value"}
+
+    @pytest.mark.parametrize(
+        "response_body,validation_errors",
+        [
+            pytest.param(
+                "{}",
+                {"test_field": ["Missing data for required field."]},
+                id="Valid JSON but doesn't match the schema",
+            ),
+            pytest.param(
+                "foo",
+                {"_schema": ["response doesn't have a valid JSON body"]},
+                id="Not valid JSON at all",
+            ),
+        ],
+    )
+    def test_it_raises_ExternalAsyncRequestError_for_invalid_aiohttp_response(
+        self, response_body, validation_errors
+    ):
+        response = create_autospec(aiohttp.ClientResponse, instance=True)
+        response.status = 403
+        response.reason = "Forbidden"
+        response.sync_text = response_body
+        response.request_info = aiohttp.RequestInfo(
+            url=URL("https://example.com/resource"),
+            method="GET",
+            headers=CIMultiDictProxy(CIMultiDict()),
+            real_url=URL("https://example.com/resource"),
+        )
+        response.json = lambda: json.loads(response.sync_text)
+        schema = self.MySchema(response)
+
+        with pytest.raises(ExternalAsyncRequestError) as exc_info:
+            schema.parse()
+
+        exc = exc_info.value
+        assert isinstance(exc, ExternalRequestError)
+        assert exc.response == response
+        assert exc.status_code == 403
+        assert exc.reason == "Forbidden"
+        assert exc.method == "GET"
+        assert exc.url == "https://example.com/resource"
+        assert exc.response_body == response_body
+        assert exc.validation_errors == validation_errors
+
+    def test_it_raises_ExternalRequestError_if_response_is_None(self):
+        schema = self.MySchema(None)
+
+        with pytest.raises(ExternalRequestError) as exc_info:
+            schema.parse()
+
+        exc = exc_info.value
+        assert exc.request is None
+        assert exc.response is None
+        assert exc.validation_errors == {
+            "_schema": ["response doesn't have a valid JSON body"]
+        }
