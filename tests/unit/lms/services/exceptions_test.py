@@ -173,6 +173,16 @@ class TestExternalAsyncRequestError:
     def test_request_body(self):
         assert not ExternalAsyncRequestError().request_body
 
+    def test_validation_errors(self):
+        err = ExternalAsyncRequestError(
+            validation_errors={"results": ["Missing data for required field."]}
+        )
+
+        assert isinstance(err, ExternalRequestError)
+        assert err.validation_errors == {
+            "results": ["Missing data for required field."]
+        }
+
 
 class TestCanvasAPIError:
     @pytest.mark.parametrize(

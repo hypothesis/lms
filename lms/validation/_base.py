@@ -1,11 +1,12 @@
 """Base classes for validation schemas."""
 
+import aiohttp
 import marshmallow
 from marshmallow import pre_load
 from pyramid.httpexceptions import HTTPUnsupportedMediaType
 from webargs import pyramidparser
 
-from lms.services.exceptions import ExternalRequestError
+from lms.services.exceptions import ExternalAsyncRequestError, ExternalRequestError
 from lms.validation._exceptions import ValidationError
 
 
@@ -121,7 +122,7 @@ class JSONPyramidRequestSchema(PyramidRequestSchema):
 
 
 class RequestsResponseSchema(PlainSchema):
-    """Base class for schemas that validate ``requests`` lib responses."""
+    """Base class for schemas that validate ``requests`` or ``aiohttp`` responses."""
 
     def __init__(self, response):
         super().__init__()
@@ -136,12 +137,20 @@ class RequestsResponseSchema(PlainSchema):
         error.
 
         :raise ExternalRequestError: if the response isn't valid
+        :raise ExternalAsyncRequestError: if an aiohttp response isn't valid
         """
         try:
             return self.load(self._response, *args, **kwargs)
         except marshmallow.ValidationError as err:
-            request = self._response.request if self._response is not None else None
             validation_errors = err.messages
+
+            if isinstance(self._response, aiohttp.ClientResponse):
+                raise ExternalAsyncRequestError(
+                    response=self._response,
+                    validation_errors=validation_errors,
+                ) from err
+
+            request = self._response.request if self._response is not None else None
 
             raise ExternalRequestError(
                 request=request,

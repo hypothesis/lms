@@ -4,7 +4,11 @@ import pytest
 
 from lms.models import Course
 from lms.product.plugin.course_copy import CourseCopyFilesHelper, CourseCopyGroupsHelper
-from lms.services.exceptions import ExternalRequestError, OAuth2TokenError
+from lms.services.exceptions import (
+    ExternalAsyncRequestError,
+    ExternalRequestError,
+    OAuth2TokenError,
+)
 from tests import factories
 
 
@@ -28,12 +32,14 @@ class TestCourseCopyFilesHelper:
         )
         assert is_in_course == expected
 
-    @pytest.mark.parametrize("raising", [True, False])
+    @pytest.mark.parametrize(
+        "exception", [None, ExternalRequestError, ExternalAsyncRequestError]
+    )
     def test_find_matching_file_in_course(
-        self, helper, file_service, raising, store_new_course_files
+        self, helper, file_service, exception, store_new_course_files
     ):
-        if raising:
-            store_new_course_files.side_effect = ExternalRequestError
+        if exception:
+            store_new_course_files.side_effect = exception
 
         file_service.get.return_value = factories.File()
         file_service.find_copied_file.return_value = factories.File()

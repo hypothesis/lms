@@ -109,15 +109,9 @@ class ExternalRequestError(Exception):
         return repr(self)
 
 
-class ExternalAsyncRequestError(Exception):
-    def __init__(self, response=None):
-        super().__init__()
-        self.response = response
-
-        # For compatibility with ExternalRequestError.
-        self.message = None
-        self.request = None
-        self.validation_errors = None
+class ExternalAsyncRequestError(ExternalRequestError):
+    def __init__(self, response=None, validation_errors=None):
+        super().__init__(response=response, validation_errors=validation_errors)
 
     @property
     def _request_info(self):
@@ -146,20 +140,9 @@ class ExternalAsyncRequestError(Exception):
         return None
 
     @property
-    def reason(self) -> str | None:
-        """Return the response's HTTP reason string, e.g. 'Bad Request'."""
-        return getattr(self.response, "reason", None)
-
-    @property
     def response_body(self) -> str | None:
         """Return the response body."""
         return getattr(self.response, "sync_text", None)
-
-    def __repr__(self) -> str:
-        return _repr_external_request_exception(self)
-
-    def __str__(self):
-        return repr(self)
 
 
 class OAuth2TokenError(ExternalRequestError):

@@ -1,5 +1,7 @@
+import json
 from unittest.mock import MagicMock, Mock, call, create_autospec, sentinel
 
+import aiohttp
 import pytest
 from h_matchers import Any
 
@@ -256,6 +258,32 @@ class TestListAllFiles:
         assert files == root_level_files + nested_files
         # Files are stored in the DB
         file_service.upsert.assert_called_once()
+
+    def test_it_raises_ExternalAsyncRequestError_for_invalid_async_folder_response(
+        self,
+        svc,
+        basic_client,
+        async_oauth_http_service,
+        root_level_files,
+    ):
+        basic_client.request.return_value = factories.requests.Response(
+            json_data={"results": root_level_files}
+        )
+        async_response = create_autospec(aiohttp.ClientResponse, instance=True)
+        async_response.status = 403
+        async_response.reason = "Forbidden"
+        async_response.sync_text = '{"status": 403, "message": "Forbidden"}'
+        async_response.json = lambda: json.loads(async_response.sync_text)
+        async_oauth_http_service.request.return_value = [async_response]
+
+        with pytest.raises(ExternalAsyncRequestError) as exc_info:
+            svc.list_all_files("COURSE_ID")
+
+        assert exc_info.value.response == async_response
+        assert exc_info.value.status_code == 403
+        assert exc_info.value.validation_errors == {
+            "results": ["Missing data for required field."]
+        }
 
     @pytest.fixture
     def root_level_files(self):
