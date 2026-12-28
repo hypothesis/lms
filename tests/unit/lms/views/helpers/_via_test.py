@@ -105,3 +105,49 @@ class TestViaVideoURL:
         assert url == Any.url.matching("http://test_via_server.is/video").with_query(
             expected_url_params
         )
+
+    def test_it_with_a_player(self, pyramid_request):
+        url = via_video_url(
+            pyramid_request,
+            "https://media.com/videos/abc",
+            "https://media.com/embed/abc",
+            "https://cdn.media.com/videos/abc.vtt",
+            player="panopto",
+        )
+
+        expected_url_params = dict(DEFAULT_OPTIONS)
+        expected_url_params.update(
+            {
+                "allow_download": "0",
+                "url": "https://media.com/videos/abc",
+                "media_url": "https://media.com/embed/abc",
+                "transcript": "https://cdn.media.com/videos/abc.vtt",
+                "player": "panopto",
+                "via.sec": Any.string(),
+            }
+        )
+
+        assert url == Any.url.matching("http://test_via_server.is/video").with_query(
+            expected_url_params
+        )
+
+    def test_it_without_a_transcript(self, pyramid_request):
+        url = via_video_url(
+            pyramid_request,
+            "https://media.com/videos/abc",
+            "https://cdn.media.com/videos/abc.mp4",
+        )
+
+        expected_url_params = dict(DEFAULT_OPTIONS)
+        expected_url_params.update(
+            {
+                "allow_download": "0",
+                "url": "https://media.com/videos/abc",
+                "media_url": "https://cdn.media.com/videos/abc.mp4",
+                "via.sec": Any.string(),
+            }
+        )
+
+        assert url == Any.url.matching("http://test_via_server.is/video").with_query(
+            expected_url_params
+        )

@@ -117,6 +117,26 @@ class TestInitialDocumentURI:
             is None
         )
 
+    @pytest.mark.usefixtures("aes_service", "http_service")
+    def test_a_video_provider_returns_its_canonical_url(self, pyramid_request, course):
+        course.application_instance.settings.set(
+            "panopto", "host", "uni.hosted.panopto.com"
+        )
+
+        document_uri = initial_document_uri(
+            pyramid_request, "panopto://media/the-session-id", course
+        )
+
+        assert document_uri == (
+            "https://uni.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=the-session-id"
+        )
+
+    @pytest.mark.usefixtures("aes_service", "http_service")
+    def test_a_video_provider_URL_with_no_media_id_returns_None(
+        self, pyramid_request, course
+    ):
+        assert initial_document_uri(pyramid_request, "panopto://media/", course) is None
+
     def test_canvas_studio_returns_the_canonical_video_url(
         self, pyramid_request, course
     ):

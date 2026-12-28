@@ -59,18 +59,37 @@ def via_url(  # noqa: PLR0913
 
 
 def via_video_url(
-    request, canonical_url: str, download_url: str, transcript_url: str
+    request,
+    canonical_url: str,
+    media_url: str,
+    transcript_url: str | None = None,
+    player: str | None = None,
 ) -> str:
     """
     Return the URL for annotating a video transcript through Via.
 
     :param request: Pyramid request
     :param canonical_url: URL to save with annotations
-    :param download_url:
-        URL that can be used with a `<video>` element to display the video.
+    :param media_url:
+        URL the player loads. For the default player this is a URL a `<video>`
+        element can display; other players define their own meaning for it.
     :param transcript_url:
-        URL of the video's transcript, in SRT or WebVTT formats.
+        URL of the video's transcript, in SRT or WebVTT formats. None if the
+        video has no transcript, in which case Via shows the video on its own.
+    :param player:
+        Name of the Via player component to use. None for Via's default.
     """
+
+    params = {
+        **_common_via_params(request),
+        "allow_download": "0",  # Disable download controls in UI
+        "url": canonical_url,
+        "media_url": media_url,
+    }
+    if transcript_url:
+        params["transcript"] = transcript_url
+    if player:
+        params["player"] = player
 
     via_service_url = urlparse(request.registry.settings["via_url"])
     unsigned_url = urlunparse(
@@ -79,15 +98,7 @@ def via_video_url(
             via_service_url.netloc,
             "video",
             "",
-            urlencode(
-                {
-                    **_common_via_params(request),
-                    "allow_download": "0",  # Disable download controls in UI
-                    "url": canonical_url,
-                    "media_url": download_url,
-                    "transcript": transcript_url,
-                }
-            ),
+            urlencode(params),
             "",
         )
     )

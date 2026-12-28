@@ -27,6 +27,7 @@ type DialogType =
   | 'url'
   | 'vitalSourceBook'
   | 'youtube'
+  | `videoProvider:${string}`
   | null;
 
 export type ContentSelectorProps = {
@@ -100,6 +101,7 @@ export default function ContentSelector({
       },
       vitalSource: { enabled: vitalSourceEnabled },
       youtube: { enabled: youtubeEnabled },
+      videoProviders,
     },
   } = useConfig(['api', 'filePicker']);
 
@@ -325,8 +327,24 @@ export default function ContentSelector({
         />
       );
       break;
-    default:
-      dialog = null;
+    default: {
+      const videoProvider = videoProviders.find(
+        ({ scheme }) => activeDialog === `videoProvider:${scheme}`,
+      );
+      dialog = videoProvider ? (
+        <LMSFilePicker
+          authToken={authToken}
+          listFilesApi={videoProvider.listMedia}
+          onCancel={cancelDialog}
+          onSelectFile={(file: File) =>
+            selectContent(file, `${videoProvider.label} video`)
+          }
+          missingFilesHelpLink={videoProvider.helpUrl}
+          documentType="video"
+          withBreadcrumbs
+        />
+      ) : null;
+    }
   }
 
   const showGooglePicker = async () => {
@@ -406,6 +424,16 @@ export default function ContentSelector({
             Canvas Studio
           </OptionButton>
         )}
+        {videoProviders.map(({ scheme, label }) => (
+          <OptionButton
+            key={scheme}
+            data-testid={`${scheme}-button`}
+            details="Video"
+            onClick={() => selectDialog(`videoProvider:${scheme}`)}
+          >
+            {label}
+          </OptionButton>
+        ))}
         {blackboardFilesEnabled && (
           <OptionButton
             data-testid="blackboard-file-button"

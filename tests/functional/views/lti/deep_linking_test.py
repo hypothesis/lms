@@ -72,6 +72,7 @@ class TestDeepLinkingLaunch:
             "moodle": {"enabled": False, "pagesEnabled": False},
             "promptForTitle": True,
             "promptForGradable": False,
+            "videoProviders": [],
             "vitalSource": {"enabled": False},
             "youtube": {"enabled": Any()},
         }

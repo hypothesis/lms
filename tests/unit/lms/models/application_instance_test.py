@@ -109,6 +109,14 @@ class TestApplicationSettings:
                 "microsoft_onedrive.files_enabled",
                 SettingFormat.BOOLEAN,
             ),
+            ("panopto", "host", "panopto.host", SettingFormat.STRING),
+            ("panopto", "client_id", "panopto.client_id", SettingFormat.STRING),
+            (
+                "panopto",
+                "client_secret",
+                "panopto.client_secret",
+                SettingFormat.AES_SECRET,
+            ),
             ("moodle", "api_token", "moodle.api_token", SettingFormat.AES_SECRET),
             (
                 "moodle",
