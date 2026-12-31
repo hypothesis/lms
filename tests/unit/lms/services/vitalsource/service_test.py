@@ -7,7 +7,10 @@ from _pytest.mark import param
 from lms.error_code import ErrorCode
 from lms.models import LTIParams
 from lms.services.vitalsource._client import VitalSourceClient
-from lms.services.vitalsource.exceptions import VitalSourceMalformedRegex
+from lms.services.vitalsource.exceptions import (
+    VitalSourceError,
+    VitalSourceMalformedRegex,
+)
 from lms.services.vitalsource.service import VitalSourceService
 
 
@@ -165,6 +168,40 @@ class TestVitalSourceService:
                 ),
             ]
         )
+
+    @pytest.mark.usefixtures("user_is_learner")
+    def test_check_h_license_when_vitalsource_has_no_account_for_the_user(
+        self, svc, pyramid_request, customer_client
+    ):
+        svc._student_pay_enabled = True  # noqa: SLF001
+        customer_client.get_user_book_license.side_effect = VitalSourceError(
+            error_code="vitalsource_user_not_found"
+        )
+
+        assert (
+            svc.check_h_license(
+                pyramid_request.lti_user,
+                pyramid_request.lti_params,
+                sentinel.assignment,
+            )
+            == ErrorCode.VITALSOURCE_STUDENT_PAY_NO_LICENSE
+        )
+
+    @pytest.mark.usefixtures("user_is_learner")
+    def test_check_h_license_raises_other_vitalsource_errors(
+        self, svc, pyramid_request, customer_client
+    ):
+        svc._student_pay_enabled = True  # noqa: SLF001
+        customer_client.get_user_book_license.side_effect = VitalSourceError(
+            error_code="something_else"
+        )
+
+        with pytest.raises(VitalSourceError):
+            svc.check_h_license(
+                pyramid_request.lti_user,
+                pyramid_request.lti_params,
+                sentinel.assignment,
+            )
 
     @pytest.mark.usefixtures("user_is_learner")
     @pytest.mark.parametrize(
